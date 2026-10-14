@@ -75,9 +75,10 @@ body {
 }
 
 .mt-stage {
-  /* blur na ::before — nie na samym stage: backdrop-filter tworzy
-     containing block dla position:fixed i modal ląduje „w środku strony”. */
+  /* blur na ::before za treścią (z-index: -1): na iOS warstwa z
+     backdrop-filter nad formularzem wygląda jak blur i blokuje inputy. */
   position: relative;
+  isolation: isolate;
   background: var(--mt-stage);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.7) inset,
@@ -88,7 +89,7 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);

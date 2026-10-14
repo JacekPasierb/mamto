@@ -50,7 +50,7 @@ const AuthShell = ({eyebrow, title, description, children}: AuthShellProps) => {
 
         <section className="flex flex-1 items-center px-6 py-10 sm:px-10 lg:px-14 lg:py-12">
           <div className="mt-rise mt-rise-delay-2 mt-stage w-full max-w-md border border-[var(--mt-line)] p-7 sm:p-9">
-            {children}
+            <div className="relative z-[1]">{children}</div>
           </div>
         </section>
       </div>
