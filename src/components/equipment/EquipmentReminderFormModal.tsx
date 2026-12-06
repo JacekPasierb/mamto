@@ -16,6 +16,8 @@ export type EquipmentReminderFormValues = {
   intervalMonths: number | null;
   intervalWeeks?: number | null;
   notes: string;
+  outcome?: "done" | "missed" | null;
+  completedAt?: string | null;
   reminderDismissed?: boolean;
   daysUntilDue?: number | null;
   isOverdue?: boolean;
@@ -259,8 +261,9 @@ const EquipmentReminderFormModal = ({
             </div>
 
             <p className="-mt-2 text-sm text-[var(--mt-muted)]">
-              Zostaw liczbę pustą, jeśli termin jest jednorazowy. Po „Oznacz
-              wykonane” następny termin przesuwa się o ten cykl.
+              Zostaw liczbę pustą, jeśli termin jest jednorazowy. Po potwierdzeniu
+              ten termin zostaje w historii, a kolejny — przy cyklu — powstaje
+              od daty wykonania.
             </p>
 
             <div>

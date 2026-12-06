@@ -21,6 +21,8 @@ export type EquipmentReminderRecord = {
   intervalMonths?: number | null;
   intervalWeeks?: number | null;
   notes?: string;
+  outcome?: "done" | "missed" | null;
+  completedAt?: Date | string | null;
   reminderDismissed?: boolean;
 };
 

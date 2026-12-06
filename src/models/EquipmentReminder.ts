@@ -48,7 +48,20 @@ const EquipmentReminderSchema = new Schema(
       default: "",
     },
 
-    /** Jednorazowy termin: po „Oznacz wykonane” znika z pulpitu, data bez zmian. Cykl przesuwa następny termin. */
+    /** null = otwarte. done / missed = wpis historii, bez pulpitu. */
+    outcome: {
+      type: String,
+      enum: ["done", "missed", null],
+      default: null,
+    },
+
+    /** Kiedy potwierdzono wykonanie albo brak wykonania. */
+    completedAt: {
+      type: Date,
+      default: null,
+    },
+
+    /** Historia i jednorazowy termin po potwierdzeniu nie wracają na pulpit. */
     reminderDismissed: {
       type: Boolean,
       default: false,

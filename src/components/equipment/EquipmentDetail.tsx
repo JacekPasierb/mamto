@@ -12,6 +12,7 @@ import EquipmentFormModal, {
   type EquipmentFormValues,
 } from "./EquipmentFormModal";
 import EquipmentManualSection from "./EquipmentManualSection";
+import EquipmentReminderCompleteModal from "./EquipmentReminderCompleteModal";
 import EquipmentReminderFormModal, {
   type EquipmentReminderFormValues,
 } from "./EquipmentReminderFormModal";
@@ -55,7 +56,8 @@ const EquipmentDetail = ({
   const [editingReminder, setEditingReminder] =
     useState<EquipmentReminderFormValues | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
-  const [completingId, setCompletingId] = useState<string | null>(null);
+  const [completingReminder, setCompletingReminder] =
+    useState<EquipmentReminderFormValues | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [isDeletingEquipment, setIsDeletingEquipment] = useState(false);
 
@@ -78,6 +80,10 @@ const EquipmentDetail = ({
           ? toDateInputValue(item.lastDoneAt)
           : null,
         nextDueAt: item.nextDueAt ? toDateInputValue(item.nextDueAt) : "",
+        completedAt: item.completedAt
+          ? toDateInputValue(item.completedAt)
+          : null,
+        outcome: item.outcome ?? null,
         notes: item.notes || "",
       }))
     );
@@ -105,27 +111,6 @@ const EquipmentDetail = ({
       cancelled = true;
     };
   }, [loadReminders]);
-
-  const handleComplete = async (item: EquipmentReminderFormValues) => {
-    try {
-      setCompletingId(item._id);
-      const response = await fetch(
-        `/api/equipment/${equipment._id}/reminders/${item._id}/complete`,
-        {
-          method: "POST",
-          headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({}),
-        }
-      );
-      if (!response.ok) throw new Error("Nie udało się oznaczyć przypomnienia");
-      await loadReminders();
-    } catch (error) {
-      console.error(error);
-      window.alert("Nie udało się oznaczyć przypomnienia.");
-    } finally {
-      setCompletingId(null);
-    }
-  };
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
@@ -165,6 +150,11 @@ const EquipmentDetail = ({
       setIsDeletingEquipment(false);
     }
   };
+
+  const isHistory = (item: EquipmentReminderFormValues) =>
+    Boolean(item.reminderDismissed || item.outcome);
+  const openReminders = reminders.filter((item) => !isHistory(item));
+  const historyReminders = reminders.filter(isHistory);
 
   return (
     <>
@@ -278,7 +268,8 @@ const EquipmentDetail = ({
               Przypomnienia
             </h2>
             <p className="mt-2 text-[var(--mt-muted)]">
-              Od zera do kilku terminów. Te same progi co na pulpicie.
+              Po potwierdzeniu termin zostaje w historii. Przy cyklu kolejne
+              przypomnienie liczy się od daty wykonania.
             </p>
           </div>
           <button
@@ -304,97 +295,158 @@ const EquipmentDetail = ({
             </p>
           </div>
         ) : (
-          <ul className="mt-2 divide-y divide-[var(--mt-line)] border-b border-[var(--mt-line)]">
-            {reminders.map((item) => (
-              <li key={item._id} className="py-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      {item.isOverdue ? (
-                        <span className="text-[0.65rem] uppercase tracking-[0.16em] text-[var(--mt-signal)]">
-                          Po terminie
-                        </span>
-                      ) : item.isUrgent ? (
-                        <span className="text-[0.65rem] uppercase tracking-[0.16em] text-[var(--mt-signal)]">
-                          Wkrótce
-                        </span>
-                      ) : (
-                        <span className="text-[0.65rem] uppercase tracking-[0.16em] text-[var(--mt-accent)]">
-                          Termin
-                        </span>
-                      )}
+          <div className="mt-2">
+            {openReminders.length > 0 ? (
+              <ul className="divide-y divide-[var(--mt-line)] border-b border-[var(--mt-line)]">
+                {openReminders.map((item) => (
+                  <li key={item._id} className="py-6">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-3">
+                          {item.isOverdue ? (
+                            <span className="text-[0.65rem] uppercase tracking-[0.16em] text-[var(--mt-signal)]">
+                              Po terminie
+                            </span>
+                          ) : item.isUrgent ? (
+                            <span className="text-[0.65rem] uppercase tracking-[0.16em] text-[var(--mt-signal)]">
+                              Wkrótce
+                            </span>
+                          ) : (
+                            <span className="text-[0.65rem] uppercase tracking-[0.16em] text-[var(--mt-accent)]">
+                              Termin
+                            </span>
+                          )}
+                        </div>
+
+                        <h3 className="font-display mt-2 text-xl tracking-tight">
+                          {item.title}
+                        </h3>
+
+                        {item.nextDueAt ? (
+                          <p className="mt-2 text-sm text-[var(--mt-muted)]">
+                            Następny: {formatDate(item.nextDueAt)}
+                            {item.daysUntilDue != null
+                              ? ` · ${formatDaysLeft(item.daysUntilDue)}`
+                              : ""}
+                          </p>
+                        ) : null}
+
+                        {item.lastDoneAt ? (
+                          <p className="mt-1 text-sm text-[var(--mt-muted)]">
+                            Ostatnio: {formatDate(item.lastDoneAt)}
+                          </p>
+                        ) : null}
+
+                        {formatReminderCycle(item) ? (
+                          <p className="mt-1 text-sm text-[var(--mt-ink)]">
+                            Cykl: {formatReminderCycle(item)}
+                          </p>
+                        ) : null}
+
+                        {item.notes ? (
+                          <p className="mt-2 text-sm text-[var(--mt-muted)]">
+                            {item.notes}
+                          </p>
+                        ) : null}
+                      </div>
+
+                      <div className="flex shrink-0 flex-wrap gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setCompletingReminder(item)}
+                          className="text-sm font-medium text-[var(--mt-ink)] underline-offset-4 transition hover:text-[var(--mt-accent)] hover:underline"
+                        >
+                          Potwierdź
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingReminder(item);
+                            setIsReminderOpen(true);
+                          }}
+                          className="text-sm font-medium text-[var(--mt-accent)] underline-offset-4 transition hover:underline"
+                        >
+                          Edytuj
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDeleteTarget({kind: "reminder", item})
+                          }
+                          disabled={deletingId === item._id}
+                          className="text-sm font-medium text-[var(--mt-signal)] underline-offset-4 transition hover:underline disabled:opacity-50"
+                        >
+                          {deletingId === item._id ? "Usuwanie…" : "Usuń"}
+                        </button>
+                      </div>
                     </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="border-b border-[var(--mt-line)] py-6 text-sm text-[var(--mt-muted)]">
+                Brak otwartych terminów.
+              </p>
+            )}
 
-                    <h3 className="font-display mt-2 text-xl tracking-tight">
-                      {item.title}
-                    </h3>
-
-                    {item.nextDueAt ? (
-                      <p className="mt-2 text-sm text-[var(--mt-muted)]">
-                        Następny: {formatDate(item.nextDueAt)}
-                        {!item.reminderDismissed && item.daysUntilDue != null
-                          ? ` · ${formatDaysLeft(item.daysUntilDue)}`
-                          : ""}
-                      </p>
-                    ) : null}
-
-                    {item.lastDoneAt ? (
-                      <p className="mt-1 text-sm text-[var(--mt-muted)]">
-                        Ostatnio: {formatDate(item.lastDoneAt)}
-                      </p>
-                    ) : null}
-
-                    {formatReminderCycle(item) ? (
-                      <p className="mt-1 text-sm text-[var(--mt-ink)]">
-                        Cykl: {formatReminderCycle(item)}
-                      </p>
-                    ) : null}
-
-                    {item.notes ? (
-                      <p className="mt-2 text-sm text-[var(--mt-muted)]">
-                        {item.notes}
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <div className="flex shrink-0 flex-wrap gap-3">
-                    {item.nextDueAt && !item.reminderDismissed ? (
-                      <button
-                        type="button"
-                        onClick={() => handleComplete(item)}
-                        disabled={completingId === item._id}
-                        className="text-sm font-medium text-[var(--mt-ink)] underline-offset-4 transition hover:text-[var(--mt-accent)] hover:underline disabled:opacity-50"
-                      >
-                        {completingId === item._id
-                          ? "Zapisuję…"
-                          : "Oznacz wykonane"}
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingReminder(item);
-                        setIsReminderOpen(true);
-                      }}
-                      className="text-sm font-medium text-[var(--mt-accent)] underline-offset-4 transition hover:underline"
-                    >
-                      Edytuj
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDeleteTarget({kind: "reminder", item})
-                      }
-                      disabled={deletingId === item._id}
-                      className="text-sm font-medium text-[var(--mt-signal)] underline-offset-4 transition hover:underline disabled:opacity-50"
-                    >
-                      {deletingId === item._id ? "Usuwanie…" : "Usuń"}
-                    </button>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+            {historyReminders.length > 0 ? (
+              <div className="mt-10">
+                <h3 className="font-display text-xl tracking-tight">Historia</h3>
+                <ul className="mt-2 divide-y divide-[var(--mt-line)] border-b border-[var(--mt-line)]">
+                  {historyReminders.map((item) => (
+                    <li key={item._id} className="py-6">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                        <div>
+                          <span
+                            className={`text-[0.65rem] uppercase tracking-[0.16em] ${
+                              item.outcome === "missed"
+                                ? "text-[var(--mt-signal)]"
+                                : "text-[var(--mt-accent)]"
+                            }`}
+                          >
+                            {item.outcome === "missed"
+                              ? "Nie wykonano"
+                              : "Wykonano"}
+                          </span>
+                          <h3 className="font-display mt-2 text-xl tracking-tight">
+                            {item.title}
+                          </h3>
+                          {item.completedAt ? (
+                            <p className="mt-2 text-sm text-[var(--mt-ink)]">
+                              {item.outcome === "missed"
+                                ? "Sprawdzono"
+                                : "Wykonano"}
+                              : {formatDate(item.completedAt)}
+                            </p>
+                          ) : null}
+                          {item.nextDueAt ? (
+                            <p className="mt-1 text-sm text-[var(--mt-muted)]">
+                              Termin był: {formatDate(item.nextDueAt)}
+                            </p>
+                          ) : null}
+                          {formatReminderCycle(item) ? (
+                            <p className="mt-1 text-sm text-[var(--mt-muted)]">
+                              Cykl: {formatReminderCycle(item)}
+                            </p>
+                          ) : null}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDeleteTarget({kind: "reminder", item})
+                          }
+                          disabled={deletingId === item._id}
+                          className="text-sm font-medium text-[var(--mt-signal)] underline-offset-4 transition hover:underline disabled:opacity-50"
+                        >
+                          {deletingId === item._id ? "Usuwanie…" : "Usuń"}
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
         )}
       </div>
 
@@ -407,6 +459,16 @@ const EquipmentDetail = ({
           onSaved={(saved) => {
             if (saved) setEquipment(saved);
           }}
+        />
+      ) : null}
+
+      {completingReminder ? (
+        <EquipmentReminderCompleteModal
+          key={completingReminder._id}
+          equipmentId={equipment._id}
+          item={completingReminder}
+          onClose={() => setCompletingReminder(null)}
+          onSaved={loadReminders}
         />
       ) : null}
 
@@ -434,7 +496,10 @@ const EquipmentDetail = ({
         description={
           deleteTarget?.kind === "equipment"
             ? "Karta zniknie razem z parametrami, instrukcją i przypomnieniami. Tej operacji nie cofniesz."
-            : "Przypomnienie zniknie z karty i z pulpitu."
+            : deleteTarget?.kind === "reminder" &&
+                (deleteTarget.item.reminderDismissed || deleteTarget.item.outcome)
+              ? "Wpis zniknie z historii."
+              : "Przypomnienie zniknie z karty i z pulpitu."
         }
         isLoading={
           deleteTarget?.kind === "equipment"

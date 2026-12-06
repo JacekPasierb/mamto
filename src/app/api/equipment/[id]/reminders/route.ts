@@ -42,9 +42,27 @@ export async function GET(_request: Request, context: RouteContext) {
       );
     }
 
-    const items = await EquipmentReminder.find({userId, equipmentId: id})
-      .sort({nextDueAt: 1, title: 1})
-      .lean();
+    const items = await EquipmentReminder.find({userId, equipmentId: id}).lean();
+
+    const closed = (item: {reminderDismissed?: boolean; outcome?: string | null}) =>
+      Boolean(item.reminderDismissed || item.outcome);
+
+    items.sort((a, b) => {
+      const aClosed = closed(a);
+      const bClosed = closed(b);
+
+      if (aClosed !== bClosed) return aClosed ? 1 : -1;
+
+      if (!aClosed) {
+        return (
+          new Date(a.nextDueAt).getTime() - new Date(b.nextDueAt).getTime()
+        );
+      }
+
+      const aTime = new Date(a.completedAt || a.nextDueAt).getTime();
+      const bTime = new Date(b.completedAt || b.nextDueAt).getTime();
+      return bTime - aTime;
+    });
 
     const now = todayCalendarDate();
 
