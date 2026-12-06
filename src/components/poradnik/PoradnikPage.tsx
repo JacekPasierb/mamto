@@ -3,7 +3,6 @@
 import Link from "next/link";
 
 import AppShell from "@/components/dashboard/AppShell";
-import {NavIcon} from "@/components/icons/NavIcons";
 
 type GuideStep = {
   title: string;
@@ -19,15 +18,10 @@ type GuideBlockProps = {
   tip?: string;
 };
 
-const GuideBlock = ({id, eyebrow, title, lead, steps, tip}: GuideBlockProps) => (
+const GuideBlock = ({id, title, lead, steps, tip}: GuideBlockProps) => (
   <section id={id} className="scroll-mt-24 border-t border-[var(--mt-line)] pt-10">
-    <p className="text-[0.65rem] font-medium uppercase tracking-[0.24em] text-[var(--mt-accent)]">
-      {eyebrow}
-    </p>
-    <h2 className="font-display mt-3 text-2xl tracking-tight sm:text-3xl">
-      {title}
-    </h2>
-    <p className="mt-3 max-w-2xl text-[var(--mt-muted)]">{lead}</p>
+    <h2 className="font-display text-2xl tracking-tight">{title}</h2>
+    <p className="mt-2 max-w-2xl text-sm text-[var(--mt-muted)]">{lead}</p>
 
     <ol className="mt-8 space-y-0 divide-y divide-[var(--mt-line)] border-y border-[var(--mt-line)]">
       {steps.map((step, index) => (
@@ -61,24 +55,10 @@ const PoradnikPage = () => {
   return (
     <AppShell>
       <div className="mx-auto w-full max-w-3xl px-6 py-8 sm:px-8 lg:px-10 lg:py-10">
-        <p className="text-[0.65rem] font-medium uppercase tracking-[0.24em] text-[var(--mt-accent)]">
-          Pomoc
+        <h1 className="font-display text-3xl tracking-tight">Poradnik</h1>
+        <p className="mt-2 max-w-2xl text-sm text-[var(--mt-muted)]">
+          Jak dopasować MamTo, dodać je do telefonu i włączyć powiadomienia.
         </p>
-        <div className="mt-3 flex items-start gap-4">
-          <span
-            className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--mt-accent)] text-[var(--mt-accent)]"
-            aria-hidden
-          >
-            <NavIcon id="guide" active className="h-5 w-5" />
-          </span>
-          <div>
-            <h1 className="font-display text-4xl tracking-tight">Poradnik</h1>
-            <p className="mt-3 text-[var(--mt-muted)]">
-              Jak dopasować MamTo do siebie, dodać je do telefonu i włączyć
-              powiadomienia o pilnych sprawach.
-            </p>
-          </div>
-        </div>
 
         <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-2 border-y border-[var(--mt-line)] py-4 text-sm">
           <a

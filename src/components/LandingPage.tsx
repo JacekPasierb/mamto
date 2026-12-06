@@ -4,32 +4,16 @@ import MamToLogo from "@/components/brand/MamToLogo";
 import {SiteFooter} from "@/components/legal/LegalPageShell";
 
 const domains = [
-  {
-    title: "Pojazdy",
-    line: "Przeglądy, olej, opony — zanim wypadną z kalendarza.",
-  },
-  {
-    title: "Ubezpieczenia",
-    line: "Auto i dom. Terminy polis zawsze pod ręką.",
-  },
-  {
-    title: "Dokumenty osobiste",
-    line: "Terminy ważności — zanim coś wygaśnie.",
-  },
-  {
-    title: "Zapasy",
-    line: "Leki i rzeczy, których nie może zabraknąć w środku kuracji.",
-  },
-  {
-    title: "Wizyty",
-    line: "Lekarze, stomatolodzy, fryzjer, paznokcie — systematycznie.",
-  },
+  {title: "Pojazdy", line: "Przeglądy, olej, opony."},
+  {title: "Ubezpieczenia", line: "Auto i dom — terminy polis."},
+  {title: "Dokumenty", line: "Ważność dokumentów osobistych."},
+  {title: "Zapasy", line: "Leki i rzeczy, których nie może zabraknąć."},
+  {title: "Wizyty", line: "Lekarze, fryzjer, systematycznie."},
 ];
 
 const LandingPage = () => {
   return (
     <main className="min-h-screen text-[var(--mt-ink)]">
-      {/* Hero: one composition — brand, headline, line, CTAs, full-bleed image */}
       <section className="relative isolate min-h-[100svh] overflow-hidden">
         <Image
           src="/mamto-hero.jpg"
@@ -39,43 +23,37 @@ const LandingPage = () => {
           className="object-cover object-center"
           sizes="100vw"
         />
-
-        {/* Legibility plane — not a floating badge overlay */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#eef3f5]/95 via-[#eef3f5]/78 to-[#eef3f5]/25" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#e8eef1]/90 via-transparent to-[#eef3f5]/40" />
+        <div className="absolute inset-0 bg-[var(--mt-bg)]/88" />
 
         <div className="relative z-10 flex min-h-[100svh] flex-col">
-          <header className="mt-rise flex items-center justify-between px-6 py-6 sm:px-10 lg:px-14">
+          <header className="flex items-center justify-between px-6 py-5 sm:px-10 lg:px-14">
             <MamToLogo />
             <Link
               href="/login"
-              className="text-sm font-medium text-[var(--mt-ink)] underline-offset-4 transition hover:text-[var(--mt-accent)] hover:underline"
+              className="text-sm font-medium underline-offset-4 hover:text-[var(--mt-accent)] hover:underline"
             >
               Zaloguj się
             </Link>
           </header>
 
           <div className="flex flex-1 flex-col justify-center px-6 pb-16 sm:px-10 lg:px-14">
-            <div className="max-w-2xl">
-              <h1 className="mt-rise mt-rise-delay-1 font-display text-[clamp(3.2rem,12vw,7.5rem)] leading-[0.9] tracking-tight text-[var(--mt-ink)]">
+            <div className="max-w-xl">
+              <h1 className="font-display text-[clamp(3rem,11vw,6rem)] leading-[0.92] tracking-tight">
                 MamTo
               </h1>
-
-              <p className="mt-rise mt-rise-delay-2 mt-6 max-w-md text-[1.15rem] leading-relaxed text-[var(--mt-muted)] sm:text-xl">
-                Organizer człowieka. Pojazdy, polisy, dokumenty osobiste, leki i
-                wizyty — jedno miejsce, zero zgadywania.
+              <p className="mt-5 max-w-md text-lg leading-relaxed text-[var(--mt-muted)]">
+                Pojazdy, polisy, dokumenty, leki i wizyty — w jednym miejscu.
               </p>
-
-              <div className="mt-rise mt-rise-delay-3 mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
                   href="/register"
-                  className="bg-[var(--mt-ink)] px-7 py-3.5 text-center text-sm font-semibold text-white transition hover:bg-[var(--mt-accent)]"
+                  className="bg-[var(--mt-ink)] px-6 py-3.5 text-center text-sm font-semibold text-white transition hover:bg-[var(--mt-accent)]"
                 >
                   Załóż konto
                 </Link>
                 <Link
                   href="/login"
-                  className="border border-[var(--mt-ink)]/20 px-7 py-3.5 text-center text-sm font-semibold text-[var(--mt-ink)] transition hover:border-[var(--mt-accent)] hover:text-[var(--mt-accent)]"
+                  className="border border-[var(--mt-line)] px-6 py-3.5 text-center text-sm font-semibold transition hover:border-[var(--mt-ink)]"
                 >
                   Mam już konto
                 </Link>
@@ -85,53 +63,32 @@ const LandingPage = () => {
         </div>
       </section>
 
-      {/* One job: life domains */}
-      <section className="mt-atmosphere relative border-t border-[var(--mt-line)]">
-        <div className="relative z-10 mx-auto max-w-6xl px-6 py-20 sm:px-10 lg:px-14 lg:py-28">
-          <p className="mt-rise text-[0.65rem] font-medium uppercase tracking-[0.28em] text-[var(--mt-accent)]">
-            Po co jest MamTo
-          </p>
-          <h2 className="mt-rise mt-rise-delay-1 font-display mt-3 max-w-xl text-3xl tracking-tight sm:text-4xl">
-            Życie ma wiele wątków. Trzymamy je razem.
+      <section className="border-t border-[var(--mt-line)] bg-white">
+        <div className="mx-auto max-w-5xl px-6 py-16 sm:px-10 lg:px-14">
+          <h2 className="font-display text-3xl tracking-tight">
+            Co pilnuje MamTo
           </h2>
-
-          <div className="mt-rise mt-rise-delay-2 mt-14 grid gap-0 border-y border-[var(--mt-line)] sm:grid-cols-2 lg:grid-cols-3">
-            {domains.map((domain, index) => (
-              <article
-                key={domain.title}
-                className={`group px-0 py-8 sm:px-5 sm:first:pl-0 ${
-                  index < domains.length - 1
-                    ? "border-b border-[var(--mt-line)] sm:border-b-0 sm:border-r"
-                    : ""
-                }`}
-              >
-                <h3 className="font-display text-2xl tracking-tight">
-                  {domain.title}
-                </h3>
-                <p className="mt-3 max-w-[16rem] text-sm leading-relaxed text-[var(--mt-muted)]">
+          <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {domains.map((domain) => (
+              <article key={domain.title}>
+                <h3 className="text-lg font-semibold">{domain.title}</h3>
+                <p className="mt-2 text-sm text-[var(--mt-muted)]">
                   {domain.line}
                 </p>
-                <span className="mt-6 block h-[2px] w-0 bg-[var(--mt-accent)] transition-all duration-500 group-hover:w-12" />
               </article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* One job: close CTA */}
       <section className="border-t border-[var(--mt-line)] bg-[var(--mt-ink)] text-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-16 sm:flex-row sm:items-end sm:justify-between sm:px-10 lg:px-14 lg:py-20">
-          <div>
-            <p className="text-[0.65rem] font-medium uppercase tracking-[0.28em] text-white/50">
-              Gotowy?
-            </p>
-            <h2 className="font-display mt-3 text-3xl tracking-tight sm:text-4xl">
-              Zacznij pilnować tego, co ważne.
-            </h2>
-          </div>
+        <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-10 lg:px-14">
+          <h2 className="font-display text-2xl tracking-tight sm:text-3xl">
+            Zacznij pilnować tego, co ważne.
+          </h2>
           <Link
             href="/register"
-            className="shrink-0 bg-white px-7 py-3.5 text-center text-sm font-semibold text-[var(--mt-ink)] transition hover:bg-[var(--mt-accent-soft)]"
+            className="shrink-0 bg-white px-6 py-3.5 text-center text-sm font-semibold text-[var(--mt-ink)]"
           >
             Załóż konto
           </Link>

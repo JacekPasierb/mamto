@@ -2,7 +2,6 @@
 
 import {useEffect, useId, useRef, useState} from "react";
 import Link from "next/link";
-import MamToLogo from "@/components/brand/MamToLogo";
 import {StatusSkeleton} from "@/components/Skeleton";
 import {useUser} from "@clerk/nextjs";
 
@@ -109,11 +108,9 @@ const DashboardHeader = ({dayStatus}: DashboardHeaderProps) => {
   const statusBlock = (
     <>
       <div className="text-left lg:text-right">
-        <p className="text-[0.62rem] uppercase tracking-[0.22em] text-[var(--mt-muted)]">
-          Status dnia
-        </p>
+        <p className="text-xs text-[var(--mt-muted)]">Status</p>
         <p
-          className="font-display mt-1 text-lg tracking-tight"
+          className="mt-0.5 text-base font-medium"
           style={{
             color:
               overdueCount > 0 || attentionCount > 0
@@ -124,85 +121,20 @@ const DashboardHeader = ({dayStatus}: DashboardHeaderProps) => {
           {isLoading ? "…" : statusLabel}
         </p>
         {!isLoading ? (
-          <p className="mt-1 text-xs text-[var(--mt-muted)]">{statusDetail}</p>
+          <p className="mt-0.5 text-xs text-[var(--mt-muted)]">{statusDetail}</p>
         ) : null}
       </div>
-
-      {overdueCount > 0 || attentionCount > 0 ? (
-        <span
-          className="relative flex h-8 w-8 shrink-0 items-center justify-center"
-          aria-hidden
-        >
-          <span
-            className="absolute inset-0 rounded-sm opacity-25"
-            style={{
-              background: statusColor,
-              animation: "mt-pulse-soft 2.4s ease-in-out infinite",
-            }}
-          />
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            style={{color: statusColor}}
-          >
-            <path
-              d="M12 3.5 21 19H3L12 3.5Z"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M12 10v4.5"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-            />
-            <circle cx="12" cy="17" r="1" fill="currentColor" />
-          </svg>
-          {canOpenPanel ? (
-            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-sm bg-[var(--mt-signal)]" />
-          ) : null}
-        </span>
-      ) : (
-        <span
-          className="h-2.5 w-2.5 shrink-0 rounded-sm bg-[var(--mt-accent)]"
-          style={{animation: "mt-pulse-soft 2.4s ease-in-out infinite"}}
-          aria-hidden
-        />
-      )}
     </>
   );
 
   return (
-    <header className="mt-rise relative z-30 overflow-visible border-b border-[var(--mt-line)] pb-10">
-      <div className="pointer-events-none absolute -top-24 right-0 h-56 w-56 rounded-full border border-[var(--mt-accent)]/15" />
-      <div className="pointer-events-none absolute -top-10 right-28 h-28 w-28 rounded-full border border-[var(--mt-ink)]/8" />
-
-      <div className="relative flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-2xl">
-          <div className="flex items-center gap-3">
-            <MamToLogo
-              showWordmark={false}
-              className="[&_svg]:h-10 [&_svg]:w-10"
-            />
-            <div>
-              <p className="text-[0.65rem] font-medium uppercase tracking-[0.28em] text-[var(--mt-accent)]">
-                MamTo · {dateLabel}
-              </p>
-              <p className="font-display mt-1 text-sm tracking-tight text-[var(--mt-muted)]">
-                Organizer człowieka
-              </p>
-            </div>
-          </div>
-
-          <h1 className="font-display mt-7 text-4xl leading-[1.02] tracking-tight text-[var(--mt-ink)] sm:text-5xl lg:text-[3.35rem]">
+    <header className="relative z-30 overflow-visible border-b border-[var(--mt-line)] pb-8">
+      <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-xl">
+          <p className="text-sm text-[var(--mt-muted)]">{dateLabel}</p>
+          <h1 className="font-display mt-2 text-3xl tracking-tight text-[var(--mt-ink)] sm:text-4xl">
             {greeting}
             {user?.firstName ? `, ${user.firstName}` : ""}
-            <span className="mt-2 block text-[1.35rem] font-normal tracking-normal text-[var(--mt-muted)] sm:text-[1.5rem]">
-              Wszystko, o czym musisz pamiętać — w jednym spokojnym miejscu.
-            </span>
           </h1>
         </div>
 

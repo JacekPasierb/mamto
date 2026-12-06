@@ -4,26 +4,20 @@ type QuickAddCardProps = {
 
 const QuickAddCard = ({onAddClick}: QuickAddCardProps) => {
   return (
-    <section className="mt-rise mt-rise-delay-2 hidden flex-col gap-5 border-b border-[var(--mt-line)] py-9 lg:flex lg:flex-row lg:items-center lg:justify-between">
+    <section className="mt-8 hidden items-center justify-between gap-4 border-y border-[var(--mt-line)] py-6 lg:flex">
       <div>
-        <p className="text-[0.62rem] font-medium uppercase tracking-[0.28em] text-[var(--mt-muted)]">
-          Szybka akcja
-        </p>
-        <h2 className="font-display mt-2 text-2xl tracking-tight">
-          Dodaj rzecz
-        </h2>
-        <p className="mt-2 max-w-lg text-sm leading-relaxed text-[var(--mt-muted)]">
-          Pojazd, lek, polisę, wizytę albo własne przypomnienie — zanim wypadnie
-          z głowy.
+        <h2 className="font-display text-xl tracking-tight">Dodaj rzecz</h2>
+        <p className="mt-1 text-sm text-[var(--mt-muted)]">
+          Pojazd, polisę, wizytę, lek albo dokument.
         </p>
       </div>
 
       <button
         type="button"
         onClick={onAddClick}
-        className="group relative shrink-0 overflow-hidden bg-[var(--mt-ink)] px-7 py-3.5 text-sm font-semibold text-white transition hover:bg-[var(--mt-accent)]"
+        className="shrink-0 bg-[var(--mt-ink)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--mt-accent)]"
       >
-        <span className="relative z-10">+ Dodaj rzecz</span>
+        + Dodaj
       </button>
     </section>
   );

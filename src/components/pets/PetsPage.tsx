@@ -4,7 +4,6 @@ import Link from "next/link";
 import {useEffect, useState} from "react";
 
 import AppShell from "@/components/dashboard/AppShell";
-import {NavIcon} from "@/components/icons/NavIcons";
 import {CardGridSkeleton} from "@/components/Skeleton";
 import {
   PET_SPECIES_LABELS,
@@ -64,45 +63,28 @@ const PetsPage = () => {
   return (
     <AppShell>
       <div className="mx-auto w-full max-w-6xl px-6 py-8 sm:px-8 lg:px-10 lg:py-10">
-        <div className="flex flex-col gap-6 border-b border-[var(--mt-line)] pb-8 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex items-start gap-4">
-            <span
-              className="mt-vehicle-mark"
-              style={{color: "var(--mt-accent)"}}
-            >
-              <NavIcon id="pets" className="mt-vehicle-icon" />
-            </span>
-            <div>
-              <h1 className="font-display text-4xl tracking-tight">
-                Zwierzęta
-              </h1>
-              <p className="mt-3 max-w-lg text-[var(--mt-muted)]">
-                Szczepienia, odrobaczanie, kleszcze i pchły — zanim coś
-                przeterminuje się.
-              </p>
-            </div>
+        <div className="flex flex-col gap-4 border-b border-[var(--mt-line)] pb-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="font-display text-3xl tracking-tight">Zwierzęta</h1>
+            <p className="mt-1 text-sm text-[var(--mt-muted)]">
+              Szczepienia, odrobaczanie, kleszcze i pchły.
+            </p>
           </div>
 
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
-            className="shrink-0 bg-[var(--mt-ink)] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[var(--mt-accent)]"
+            className="shrink-0 bg-[var(--mt-ink)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--mt-accent)]"
           >
-            + Dodaj zwierzę
+            + Dodaj
           </button>
         </div>
 
         {isLoading ? (
           <CardGridSkeleton className="mt-10" cards={3} />
         ) : pets.length === 0 ? (
-          <div className="mt-10 flex flex-col items-center border border-dashed border-[var(--mt-line)] bg-white/40 px-6 py-14 text-center">
-            <span
-              className="mt-vehicle-mark"
-              style={{color: "var(--mt-accent)"}}
-            >
-              <NavIcon id="pets" className="mt-vehicle-icon" />
-            </span>
-            <p className="mt-5 text-[var(--mt-muted)]">
+          <div className="mt-8 border border-dashed border-[var(--mt-line)] px-6 py-12 text-center">
+            <p className="text-[var(--mt-muted)]">
               Nie masz jeszcze żadnego zwierzęcia.
             </p>
           </div>

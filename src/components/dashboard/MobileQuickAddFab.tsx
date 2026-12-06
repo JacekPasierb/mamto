@@ -22,7 +22,7 @@ const MobileQuickAddFab = ({onClick}: MobileQuickAddFabProps) => {
       type="button"
       onClick={onClick}
       aria-label="Dodaj rzecz"
-      className="fixed left-1/2 z-40 flex size-[3.5rem] -translate-x-1/2 items-center justify-center rounded-full bg-[var(--mt-accent)] text-white shadow-[0_8px_24px_rgba(10,99,99,0.35)] transition hover:bg-[var(--mt-ink)] active:scale-95 lg:hidden"
+      className="fixed left-1/2 z-40 flex size-[3.5rem] -translate-x-1/2 items-center justify-center rounded-full bg-[var(--mt-accent)] text-white shadow-md transition hover:bg-[var(--mt-ink)] active:scale-95 lg:hidden"
       style={{
         bottom: "calc(5.75rem + env(safe-area-inset-bottom) - 1.75rem)",
       }}

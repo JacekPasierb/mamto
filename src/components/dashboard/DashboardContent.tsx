@@ -11,7 +11,6 @@ import QuickAddCard from "./QuickAddCard";
 import QuickAddModal from "./QuickAddModal";
 import MobileQuickAddFab from "./MobileQuickAddFab";
 import ReminderSection, {type ReminderListItem} from "./ReminderSection";
-import {IconActionField} from "@/components/icons/AttentionIcons";
 
 type RemindersResponse = {
   urgent: ReminderListItem[];
@@ -127,25 +126,9 @@ const DashboardContent = () => {
 
         <MobileQuickAddFab onClick={() => setIsQuickAddOpen(true)} />
 
-        <div className="mt-rise mt-rise-delay-3 mt-12">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="flex items-start gap-4">
-              <span
-                className="mt-attention-mark"
-                style={{color: "var(--mt-accent)"}}
-              >
-                <IconActionField />
-              </span>
-              <div>
-                <p className="text-[0.62rem] font-medium uppercase tracking-[0.28em] text-[var(--mt-muted)]">
-                  Uwaga dnia
-                </p>
-                <h2 className="font-display mt-2 text-2xl tracking-tight">
-                  Co wymaga Twojego ruchu
-                </h2>
-              </div>
-            </div>
-
+        <div className="mt-10">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 className="font-display text-2xl tracking-tight">Uwaga dnia</h2>
             {!isLoading && reminders.summary.overdueCount > 0 ? (
               <p className="text-sm font-medium text-[var(--mt-signal)]">
                 Są sprawy po terminie
@@ -153,33 +136,30 @@ const DashboardContent = () => {
             ) : null}
           </div>
 
-          <div className="mt-8 grid gap-10 lg:grid-cols-3">
+          <div className="mt-6 grid gap-8 lg:grid-cols-3">
             <ReminderSection
               title="Pilne"
-              description="Rzeczy, którymi warto zająć się teraz."
-              emptyText="Brak pilnych spraw. Oddychaj spokojnie."
+              description="Do zrobienia teraz."
+              emptyText="Brak pilnych spraw."
               tone="signal"
-              icon="urgent"
               items={reminders.urgent}
               isLoading={isLoading}
             />
 
             <ReminderSection
               title="Nadchodzące"
-              description="Najbliższe terminy i przypomnienia."
-              emptyText="Kalendarz jest czysty."
+              description="Najbliższe terminy."
+              emptyText="Nic w kalendarzu."
               tone="default"
-              icon="upcoming"
               items={reminders.upcoming}
               isLoading={isLoading}
             />
 
             <ReminderSection
               title="Stany"
-              description="Rzeczy, które niedługo mogą się skończyć."
-              emptyText="Zapasy wyglądają dobrze."
+              description="To, co może się skończyć."
+              emptyText="Zapasy w porządku."
               tone="ok"
-              icon="levels"
               items={reminders.stock}
               isLoading={isLoading}
               onRefill={handleRefill}

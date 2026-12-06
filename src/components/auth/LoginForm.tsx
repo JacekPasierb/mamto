@@ -134,14 +134,7 @@ const LoginForm = () => {
       title="Witaj z powrotem."
       description="Wejdź do swojego organizera — pojazdy, polisy, leki i wizyty czekają."
     >
-      <div>
-        <p className="text-[0.65rem] font-medium uppercase tracking-[0.24em] text-[var(--mt-muted)]">
-          Konto
-        </p>
-        <h2 className="font-display mt-2 text-2xl tracking-tight">
-          Zaloguj się
-        </h2>
-      </div>
+      <h2 className="font-display text-2xl tracking-tight">Zaloguj się</h2>
 
       <form onSubmit={handleSubmit} className="mt-8 space-y-5">
         <div>

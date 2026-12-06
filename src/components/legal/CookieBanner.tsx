@@ -33,25 +33,17 @@ const CookieBanner = () => {
   if (!visible) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[60] border-t border-[var(--mt-line)] bg-white/95 px-4 py-4 shadow-[0_-12px_40px_-24px_rgba(16,20,26,0.35)] backdrop-blur-md sm:px-6">
+    <div className="fixed inset-x-0 bottom-0 z-[60] border-t border-[var(--mt-line)] bg-white px-4 py-4 sm:px-6">
       <div className="mx-auto flex max-w-5xl flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
-          <p className="font-display text-lg tracking-tight">Cookies</p>
-          <p className="mt-1.5 text-sm leading-relaxed text-[var(--mt-muted)]">
-            Używamy niezbędnych plików cookies do logowania i bezpieczeństwa.
-            Opcjonalne włączymy dopiero po zgodzie. Szczegóły:{" "}
+          <p className="text-base font-semibold">Cookies</p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--mt-muted)]">
+            Niezbędne cookies do logowania. Opcjonalne tylko po zgodzie.{" "}
             <Link
               href="/cookies"
               className="text-[var(--mt-accent)] underline-offset-4 hover:underline"
             >
               Polityka cookies
-            </Link>{" "}
-            i{" "}
-            <Link
-              href="/polityka-prywatnosci"
-              className="text-[var(--mt-accent)] underline-offset-4 hover:underline"
-            >
-              Polityka prywatności
             </Link>
             .
           </p>

@@ -209,22 +209,22 @@ const InsurancePage = () => {
   return (
     <AppShell>
       <div className="mx-auto w-full max-w-6xl px-6 py-8 sm:px-8 lg:px-10 lg:py-10">
-        <div className="flex flex-col gap-6 border-b border-[var(--mt-line)] pb-8 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-4 border-b border-[var(--mt-line)] pb-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="font-display text-4xl tracking-tight">
+            <h1 className="font-display text-3xl tracking-tight">
               Ubezpieczenia
             </h1>
-            <p className="mt-3 max-w-lg text-[var(--mt-muted)]">
-              OC, AC, dom, mieszkanie — daty polis w jednym miejscu.
+            <p className="mt-1 text-sm text-[var(--mt-muted)]">
+              OC, AC, dom, mieszkanie.
             </p>
           </div>
 
           <button
             type="button"
             onClick={openCreateModal}
-            className="shrink-0 bg-[var(--mt-ink)] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[var(--mt-accent)]"
+            className="shrink-0 bg-[var(--mt-ink)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--mt-accent)]"
           >
-            + Dodaj polisę
+            + Dodaj
           </button>
         </div>
 

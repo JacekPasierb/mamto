@@ -1,9 +1,6 @@
 import Link from "next/link";
 
-import {
-  AttentionIcon,
-  type AttentionIconId,
-} from "@/components/icons/AttentionIcons";
+import {type AttentionIconId} from "@/components/icons/AttentionIcons";
 import {ListSkeleton} from "@/components/Skeleton";
 
 export type ReminderListItem = {
@@ -76,47 +73,29 @@ const ReminderSection = ({
   const accent = toneAccent[tone];
 
   return (
-    <section className="group/attn">
-      <div className="flex items-start gap-3.5">
-        {icon ? (
-          <span className="mt-attention-mark" style={{color: accent}}>
-            <AttentionIcon id={icon} />
-          </span>
-        ) : (
-          <span
-            className="mt-2 h-9 w-[2px] shrink-0"
-            style={{background: accent}}
-            aria-hidden
-          />
-        )}
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="font-display text-xl tracking-tight">{title}</h2>
-            {overdueInSection > 0 ? (
-              <AttentionMark label="Po terminie" />
-            ) : null}
-          </div>
-          <p className="mt-1 text-sm text-[var(--mt-muted)]">{description}</p>
-        </div>
+    <section>
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-base font-semibold tracking-tight">{title}</h3>
+        {overdueInSection > 0 ? <AttentionMark label="Po terminie" /> : null}
       </div>
+      <p className="mt-1 text-sm text-[var(--mt-muted)]">{description}</p>
 
       {isLoading ? (
-        <div className="mt-5">
+        <div className="mt-4">
           <ListSkeleton rows={3} compact />
         </div>
       ) : items.length === 0 ? (
-        <div className="mt-5 border border-dashed border-[var(--mt-line)] bg-white/35 px-6 py-10 text-center">
+        <div className="mt-4 border border-dashed border-[var(--mt-line)] px-4 py-8 text-center">
           <p className="text-sm text-[var(--mt-muted)]">{emptyText}</p>
         </div>
       ) : (
-        <ul className="mt-5 divide-y divide-[var(--mt-line)] border-y border-[var(--mt-line)] bg-white/45">
+        <ul className="mt-4 divide-y divide-[var(--mt-line)] border border-[var(--mt-line)] bg-white">
           {items.map((item) => (
             <li key={item.id}>
-              <div className="flex items-start justify-between gap-4 px-4 py-4 transition hover:bg-white/90">
+              <div className="flex items-start justify-between gap-4 px-4 py-3.5 hover:bg-[var(--mt-bg)]">
                 <Link href={item.href} className="group min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-display text-[1.05rem] tracking-tight transition group-hover:text-[var(--mt-accent)]">
+                    <p className="font-medium transition group-hover:text-[var(--mt-accent)]">
                       {item.title}
                     </p>
                     {item.overdue ? <AttentionMark label="Uwaga" /> : null}
@@ -125,7 +104,7 @@ const ReminderSection = ({
                     {item.subtitle}
                   </p>
                   <p
-                    className="mt-2 text-sm font-medium"
+                    className="mt-1.5 text-sm font-medium"
                     style={{
                       color: item.overdue ? "var(--mt-signal)" : accent,
                     }}
@@ -138,9 +117,9 @@ const ReminderSection = ({
                   <button
                     type="button"
                     onClick={() => onRefill(item)}
-                    className="shrink-0 text-sm font-medium text-[var(--mt-ink)] underline-offset-4 transition hover:text-[var(--mt-accent)] hover:underline"
+                    className="shrink-0 text-sm font-medium text-[var(--mt-accent)] underline-offset-4 hover:underline"
                   >
-                    Uzupełnij zapas
+                    Uzupełnij
                   </button>
                 ) : null}
               </div>
