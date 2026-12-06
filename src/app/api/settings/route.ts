@@ -6,6 +6,7 @@ import UserSettings from "@/models/UserSettings";
 
 const DEFAULT_MODULES = {
   vehicles: true,
+  equipment: true,
   insurance: true,
   documents: true,
   beauty: true,
@@ -16,6 +17,7 @@ const DEFAULT_MODULES = {
 function normalizeModules(modules?: Partial<typeof DEFAULT_MODULES> | null) {
   return {
     vehicles: modules?.vehicles ?? DEFAULT_MODULES.vehicles,
+    equipment: modules?.equipment ?? DEFAULT_MODULES.equipment,
     insurance: modules?.insurance ?? DEFAULT_MODULES.insurance,
     documents: modules?.documents ?? DEFAULT_MODULES.documents,
     beauty: modules?.beauty ?? DEFAULT_MODULES.beauty,
@@ -54,6 +56,10 @@ export async function GET() {
 
       if (settings.modules?.pets === undefined) {
         moduleFixes["modules.pets"] = true;
+      }
+
+      if (settings.modules?.equipment === undefined) {
+        moduleFixes["modules.equipment"] = true;
       }
 
       if (Object.keys(moduleFixes).length > 0) {

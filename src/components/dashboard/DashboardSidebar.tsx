@@ -24,6 +24,12 @@ const links: NavLink[] = [
     moduleKey: "vehicles",
   },
   {
+    href: "/equipment",
+    label: "Sprzęty",
+    icon: "equipment",
+    moduleKey: "equipment",
+  },
+  {
     href: "/insurance",
     label: "Ubezpieczenia",
     icon: "insurance",

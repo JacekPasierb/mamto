@@ -12,6 +12,7 @@ const domains: {
   icon: NavIconId;
 }[] = [
   {key: "vehicles", href: "/vehicles", title: "Pojazdy", icon: "vehicles"},
+  {key: "equipment", href: "/equipment", title: "Sprzęty", icon: "equipment"},
   {
     key: "insurance",
     href: "/insurance",

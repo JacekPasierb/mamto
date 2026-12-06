@@ -27,6 +27,12 @@ import {
   normalizeVisitType,
   type VisitType,
 } from "@/lib/visitTypes";
+import {
+  EQUIPMENT_UPCOMING_DAYS,
+  EQUIPMENT_URGENT_DAYS,
+  enrichEquipmentReminder,
+  equipmentSubtitle,
+} from "@/lib/equipmentHelpers";
 import {enrichPetCare} from "@/lib/petHelpers";
 import {
   PET_CARE_TYPE_LABELS,
@@ -38,6 +44,8 @@ import {
   type InfectiousDisease,
   type PetCareType,
 } from "@/lib/petTypes";
+import Equipment from "@/models/Equipment";
+import EquipmentReminder from "@/models/EquipmentReminder";
 import InsurancePolicy from "@/models/InsurancePolicy";
 import PersonalDocument from "@/models/PersonalDocument";
 import PersonalVisit from "@/models/PersonalVisit";
@@ -524,6 +532,61 @@ export async function buildRemindersForUser(
         href: `/pets/${String(care.petId)}`,
         reason,
         tone: days <= PET_CARE_URGENT_DAYS ? "urgent" : "upcoming",
+        sortKey: days,
+        overdue: days < 0,
+      };
+
+      if (item.tone === "urgent") {
+        urgent.push(item);
+      } else {
+        upcoming.push(item);
+      }
+    }
+
+    const equipmentItems = (await Equipment.find({userId}).lean()) as {
+      _id: unknown;
+      name: string;
+      brand?: string;
+      model?: string;
+    }[];
+    const equipmentById = new Map(
+      equipmentItems.map((item) => [String(item._id), item])
+    );
+
+    const equipmentReminders = (await EquipmentReminder.find({
+      userId,
+      nextDueAt: {$ne: null},
+      reminderDismissed: {$ne: true},
+    }).lean()) as {
+      _id: unknown;
+      equipmentId: unknown;
+      title: string;
+      nextDueAt: Date;
+    }[];
+
+    for (const reminder of equipmentReminders) {
+      const equipment = equipmentById.get(String(reminder.equipmentId));
+      if (!equipment) continue;
+
+      const enriched = enrichEquipmentReminder(reminder, now);
+      const days = enriched.daysUntilDue;
+
+      if (days == null || days > EQUIPMENT_UPCOMING_DAYS) continue;
+
+      const reason =
+        days < 0
+          ? `po terminie o ${Math.abs(days)} dni`
+          : days === 0
+            ? "termin dziś"
+            : `za ${days} dni`;
+
+      const item: ReminderItem = {
+        id: `equipment-${String(reminder._id)}`,
+        title: reminder.title,
+        subtitle: equipmentSubtitle(equipment),
+        href: `/equipment/${String(reminder.equipmentId)}`,
+        reason,
+        tone: days <= EQUIPMENT_URGENT_DAYS ? "urgent" : "upcoming",
         sortKey: days,
         overdue: days < 0,
       };

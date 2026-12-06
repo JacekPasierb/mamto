@@ -5,6 +5,7 @@ import {SiteFooter} from "@/components/legal/LegalPageShell";
 
 const domains = [
   {title: "Pojazdy", line: "Przeglądy, olej, opony."},
+  {title: "Sprzęty", line: "Modele, parametry i przeglądy."},
   {title: "Ubezpieczenia", line: "Auto i dom — terminy polis."},
   {title: "Dokumenty", line: "Ważność dokumentów osobistych."},
   {title: "Zapasy", line: "Leki i rzeczy, których nie może zabraknąć."},
@@ -42,7 +43,8 @@ const LandingPage = () => {
                 MamTo
               </h1>
               <p className="mt-5 max-w-md text-lg leading-relaxed text-[var(--mt-muted)]">
-                Pojazdy, polisy, dokumenty, leki i wizyty — w jednym miejscu.
+                Pojazdy, sprzęty, polisy, dokumenty, leki i wizyty — w jednym
+                miejscu.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link

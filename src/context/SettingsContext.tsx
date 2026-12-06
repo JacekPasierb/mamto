@@ -12,6 +12,7 @@ import {
 
 export type Modules = {
   vehicles: boolean;
+  equipment: boolean;
   insurance: boolean;
   documents: boolean;
   beauty: boolean;

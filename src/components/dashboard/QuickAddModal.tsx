@@ -6,6 +6,7 @@ import {useRouter} from "next/navigation";
 import ModalPortal from "@/components/ModalPortal";
 import {NavIcon, type NavIconId} from "@/components/icons/NavIcons";
 import InsuranceFormModal from "@/components/insurance/InsuranceFormModal";
+import EquipmentFormModal from "@/components/equipment/EquipmentFormModal";
 import DocumentFormModal from "@/components/documents/DocumentFormModal";
 import StockFormModal from "@/components/stock/StockFormModal";
 import VehicleFormModal from "@/components/vehicles/VehicleFormModal";
@@ -16,6 +17,7 @@ import {OptionsSkeleton} from "@/components/Skeleton";
 
 type QuickKind =
   | "vehicle"
+  | "equipment"
   | "insurance"
   | "documents"
   | "visit"
@@ -37,6 +39,13 @@ const OPTIONS: QuickOption[] = [
     hint: "Samochód, motocykl lub inny",
     icon: "vehicles",
     moduleKey: "vehicles",
+  },
+  {
+    kind: "equipment",
+    label: "Sprzęt",
+    hint: "Kocioł, narzędzie, filtr…",
+    icon: "equipment",
+    moduleKey: "equipment",
   },
   {
     kind: "insurance",
@@ -151,6 +160,16 @@ const QuickAddModal = ({isOpen, onClose, onSaved}: QuickAddModalProps) => {
   if (step === "vehicle") {
     return (
       <VehicleFormModal
+        isOpen
+        onClose={handleFormClose}
+        onSaved={handleSaved}
+      />
+    );
+  }
+
+  if (step === "equipment") {
+    return (
+      <EquipmentFormModal
         isOpen
         onClose={handleFormClose}
         onSaved={handleSaved}

@@ -4,6 +4,7 @@ import {useEffect, useState} from "react";
 
 export type Modules = {
   vehicles: boolean;
+  equipment: boolean;
   insurance: boolean;
   documents: boolean;
   beauty: boolean;

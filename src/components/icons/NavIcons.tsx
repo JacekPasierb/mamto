@@ -326,6 +326,46 @@ export const IconPets = ({active, className, ...props}: GlyphProps) => (
   </svg>
 );
 
+/** Sprzęty — obudowa urządzenia z pokrętłem parametru. */
+export const IconEquipment = ({active, className, ...props}: GlyphProps) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    className={base(active, className)}
+    aria-hidden
+    {...props}
+  >
+    <rect
+      x="4"
+      y="4.5"
+      width="16"
+      height="12"
+      stroke="currentColor"
+      strokeWidth="1.5"
+    />
+    <path
+      d="M7.2 8.2h5.4M7.2 11h3.6"
+      stroke="currentColor"
+      strokeWidth="1.35"
+      strokeLinecap="square"
+      opacity="0.55"
+    />
+    <circle
+      className="mt-icon-accent"
+      cx="16.3"
+      cy="9.7"
+      r="1.45"
+      fill="currentColor"
+    />
+    <path
+      d="M8.2 16.5v2.3M15.8 16.5v2.3"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="square"
+    />
+  </svg>
+);
+
 /** Poradnik — otwarta książka ze wskaźnikiem kroku. */
 export const IconGuide = ({active, className, ...props}: GlyphProps) => (
   <svg
@@ -368,6 +408,7 @@ export const IconGuide = ({active, className, ...props}: GlyphProps) => (
 export type NavIconId =
   | "dashboard"
   | "vehicles"
+  | "equipment"
   | "insurance"
   | "documents"
   | "visits"
@@ -379,6 +420,7 @@ export type NavIconId =
 const map = {
   dashboard: IconDashboard,
   vehicles: IconVehicles,
+  equipment: IconEquipment,
   insurance: IconInsurance,
   documents: IconDocuments,
   visits: IconVisits,

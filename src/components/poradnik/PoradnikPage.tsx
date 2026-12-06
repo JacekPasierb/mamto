@@ -95,7 +95,7 @@ const PoradnikPage = () => {
           steps={[
             {
               title: "Otwórz Ustawienia",
-              body: "W menu wybierz Ustawienia. Zobaczysz listę obszarów: Pojazdy, Ubezpieczenia, Dokumenty, Wizyty, Zwierzęta, Zapasy.",
+              body: "W menu wybierz Ustawienia. Zobaczysz listę obszarów: Pojazdy, Sprzęty, Ubezpieczenia, Dokumenty, Wizyty, Zwierzęta, Zapasy.",
             },
             {
               title: "Włącz to, z czego korzystasz",

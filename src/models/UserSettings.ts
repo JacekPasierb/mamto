@@ -13,6 +13,10 @@ const UserSettingsSchema = new Schema(
         type: Boolean,
         default: true,
       },
+      equipment: {
+        type: Boolean,
+        default: true,
+      },
       insurance: {
         type: Boolean,
         default: true,

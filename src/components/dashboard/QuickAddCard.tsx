@@ -8,7 +8,7 @@ const QuickAddCard = ({onAddClick}: QuickAddCardProps) => {
       <div>
         <h2 className="font-display text-xl tracking-tight">Dodaj rzecz</h2>
         <p className="mt-1 text-sm text-[var(--mt-muted)]">
-          Pojazd, polisę, wizytę, lek albo dokument.
+          Pojazd, sprzęt, polisę, wizytę, lek albo dokument.
         </p>
       </div>
 

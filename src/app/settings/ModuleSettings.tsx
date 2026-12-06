@@ -22,6 +22,13 @@ const moduleRows: {
     icon: "vehicles",
   },
   {
+    key: "equipment",
+    title: "Sprzęty",
+    description:
+      "Kocioł, zmiękczacz, narzędzia — model, parametry i terminy przeglądu.",
+    icon: "equipment",
+  },
+  {
     key: "insurance",
     title: "Ubezpieczenia",
     description: "OC, AC, ubezpieczenie domu, mieszkania i inne polisy.",
@@ -95,7 +102,7 @@ const ModuleSettings = () => {
           <p className="mt-3 text-[var(--mt-muted)]">
             Wybierz, co MamTo ma pilnować za Ciebie.
           </p>
-          <OptionsSkeleton rows={6} />
+          <OptionsSkeleton rows={7} />
         </div>
       </AppShell>
     );
