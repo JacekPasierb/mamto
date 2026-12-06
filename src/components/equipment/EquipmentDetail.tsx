@@ -295,8 +295,7 @@ const EquipmentDetail = ({equipment: initialEquipment}: EquipmentDetailProps) =>
         ) : reminders.length === 0 ? (
           <div className="mt-6 border border-dashed border-[var(--mt-line)] bg-white/40 px-6 py-14 text-center">
             <p className="text-sm text-[var(--mt-muted)]">
-              Brak przypomnień. Karta może zostać bez terminu — przegląd albo
-              kontrolę soli dodasz, kiedy będą potrzebne.
+              Brak przypomnień.
             </p>
           </div>
         ) : (
