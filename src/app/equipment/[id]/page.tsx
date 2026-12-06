@@ -6,6 +6,7 @@ import AppShell from "@/components/dashboard/AppShell";
 import EquipmentDetail from "@/components/equipment/EquipmentDetail";
 import {connectDB} from "@/lib/mongodb";
 import Equipment from "@/models/Equipment";
+import EquipmentManual from "@/models/EquipmentManual";
 import UserSettings from "@/models/UserSettings";
 
 type EquipmentPageProps = {
@@ -39,9 +40,22 @@ export default async function EquipmentItemPage({params}: EquipmentPageProps) {
     notFound();
   }
 
+  const manual = await EquipmentManual.findOne({userId, equipmentId: id})
+    .select("fileName mimeType size")
+    .lean();
+
   return (
     <AppShell>
       <EquipmentDetail
+        manual={
+          manual
+            ? {
+                fileName: manual.fileName,
+                mimeType: manual.mimeType,
+                size: manual.size,
+              }
+            : null
+        }
         equipment={{
           _id: String(item._id),
           name: item.name,

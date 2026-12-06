@@ -6,13 +6,16 @@ import {useCallback, useEffect, useState} from "react";
 
 import ConfirmModal from "@/components/ConfirmModal";
 import {toDateInputValue} from "@/lib/calculateCurrentStock";
+import {formatReminderCycle} from "@/lib/equipmentHelpers";
 import {ListSkeleton} from "@/components/Skeleton";
 import EquipmentFormModal, {
   type EquipmentFormValues,
 } from "./EquipmentFormModal";
+import EquipmentManualSection from "./EquipmentManualSection";
 import EquipmentReminderFormModal, {
   type EquipmentReminderFormValues,
 } from "./EquipmentReminderFormModal";
+import type {EquipmentManualMeta} from "@/lib/equipmentManual";
 
 type DeleteTarget =
   | {kind: "reminder"; item: EquipmentReminderFormValues}
@@ -20,6 +23,7 @@ type DeleteTarget =
 
 type EquipmentDetailProps = {
   equipment: EquipmentFormValues;
+  manual: EquipmentManualMeta | null;
 };
 
 const formatDate = (value: string) => {
@@ -38,14 +42,10 @@ const formatDaysLeft = (days: number) => {
   return `za ${days} dni`;
 };
 
-const formatInterval = (months: number | null | undefined) => {
-  if (!months) return null;
-  if (months === 1) return "co miesiąc";
-  if (months < 5) return `co ${months} miesiące`;
-  return `co ${months} miesięcy`;
-};
-
-const EquipmentDetail = ({equipment: initialEquipment}: EquipmentDetailProps) => {
+const EquipmentDetail = ({
+  equipment: initialEquipment,
+  manual,
+}: EquipmentDetailProps) => {
   const router = useRouter();
   const [equipment, setEquipment] = useState(initialEquipment);
   const [reminders, setReminders] = useState<EquipmentReminderFormValues[]>([]);
@@ -267,6 +267,11 @@ const EquipmentDetail = ({equipment: initialEquipment}: EquipmentDetailProps) =>
           </section>
         ) : null}
 
+        <EquipmentManualSection
+          equipmentId={equipment._id}
+          initialManual={manual}
+        />
+
         <div className="mt-12 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="font-display text-2xl tracking-tight">
@@ -339,9 +344,9 @@ const EquipmentDetail = ({equipment: initialEquipment}: EquipmentDetailProps) =>
                       </p>
                     ) : null}
 
-                    {formatInterval(item.intervalMonths) ? (
+                    {formatReminderCycle(item) ? (
                       <p className="mt-1 text-sm text-[var(--mt-ink)]">
-                        Cykl: {formatInterval(item.intervalMonths)}
+                        Cykl: {formatReminderCycle(item)}
                       </p>
                     ) : null}
 
@@ -428,7 +433,7 @@ const EquipmentDetail = ({equipment: initialEquipment}: EquipmentDetailProps) =>
         }
         description={
           deleteTarget?.kind === "equipment"
-            ? "Karta zniknie razem z parametrami i przypomnieniami. Tej operacji nie cofniesz."
+            ? "Karta zniknie razem z parametrami, instrukcją i przypomnieniami. Tej operacji nie cofniesz."
             : "Przypomnienie zniknie z karty i z pulpitu."
         }
         isLoading={

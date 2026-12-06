@@ -4,7 +4,9 @@ import {useState} from "react";
 
 import ModalPortal from "@/components/ModalPortal";
 import {toDateInputValue} from "@/lib/calculateCurrentStock";
-import {addMonths} from "@/lib/equipmentHelpers";
+import {addMonths, addWeeks} from "@/lib/equipmentHelpers";
+
+export type ReminderIntervalUnit = "week" | "month";
 
 export type EquipmentReminderFormValues = {
   _id: string;
@@ -12,6 +14,7 @@ export type EquipmentReminderFormValues = {
   lastDoneAt: string | null;
   nextDueAt: string;
   intervalMonths: number | null;
+  intervalWeeks?: number | null;
   notes: string;
   reminderDismissed?: boolean;
   daysUntilDue?: number | null;
@@ -27,7 +30,27 @@ type EquipmentReminderFormModalProps = {
   onSaved: () => Promise<void> | void;
 };
 
-const SUGGESTIONS = ["Przegląd", "Sprawdź poziom soli", "Wymiana filtra"];
+const SUGGESTIONS: {
+  title: string;
+  count: string;
+  unit: ReminderIntervalUnit;
+}[] = [
+  {title: "Sprawdź poziom soli", count: "1", unit: "week"},
+  {title: "Sprawdź czystość filtra", count: "2", unit: "month"},
+  {title: "Przegląd", count: "12", unit: "month"},
+];
+
+const initialInterval = (item: EquipmentReminderFormValues | null) => {
+  if (item?.intervalWeeks) {
+    return {count: String(item.intervalWeeks), unit: "week" as const};
+  }
+
+  if (item?.intervalMonths) {
+    return {count: String(item.intervalMonths), unit: "month" as const};
+  }
+
+  return {count: "", unit: "week" as const};
+};
 
 const EquipmentReminderFormModal = ({
   isOpen,
@@ -45,8 +68,11 @@ const EquipmentReminderFormModal = ({
   const [nextDueAt, setNextDueAt] = useState(
     () => toDateInputValue(item?.nextDueAt) || ""
   );
-  const [intervalMonths, setIntervalMonths] = useState(
-    item?.intervalMonths == null ? "" : String(item.intervalMonths)
+  const [intervalCount, setIntervalCount] = useState(
+    () => initialInterval(item).count
+  );
+  const [intervalUnit, setIntervalUnit] = useState<ReminderIntervalUnit>(
+    () => initialInterval(item).unit
   );
   const [notes, setNotes] = useState(item?.notes ?? "");
   const [isSaving, setIsSaving] = useState(false);
@@ -54,13 +80,26 @@ const EquipmentReminderFormModal = ({
 
   if (!isOpen) return null;
 
-  const handleIntervalBlur = () => {
-    const months = Number(intervalMonths);
-    if (!Number.isFinite(months) || months <= 0) return;
-    if (isEditing && nextDueAt) return;
+  const shiftDueDate = (
+    countValue: string,
+    unit: ReminderIntervalUnit,
+    force = false
+  ) => {
+    const count = Number(countValue);
+    if (!Number.isFinite(count) || count <= 0) return;
+    if (!force && isEditing && nextDueAt) return;
 
     const base = lastDoneAt || toDateInputValue(new Date());
-    setNextDueAt(toDateInputValue(addMonths(base, months)));
+    const next =
+      unit === "week" ? addWeeks(base, count) : addMonths(base, count);
+    setNextDueAt(toDateInputValue(next));
+  };
+
+  const applySuggestion = (suggestion: (typeof SUGGESTIONS)[number]) => {
+    setTitle(suggestion.title);
+    setIntervalCount(suggestion.count);
+    setIntervalUnit(suggestion.unit);
+    shiftDueDate(suggestion.count, suggestion.unit, !isEditing);
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -74,7 +113,8 @@ const EquipmentReminderFormModal = ({
         title,
         lastDoneAt: lastDoneAt || null,
         nextDueAt,
-        intervalMonths: intervalMonths || null,
+        intervalCount: intervalCount || null,
+        intervalUnit,
         notes,
       };
 
@@ -149,20 +189,20 @@ const EquipmentReminderFormModal = ({
               </label>
               <div className="mb-3 flex flex-wrap gap-2">
                 {SUGGESTIONS.map((suggestion) => {
-                  const isSelected = title === suggestion;
+                  const isSelected = title === suggestion.title;
 
                   return (
                     <button
-                      key={suggestion}
+                      key={suggestion.title}
                       type="button"
-                      onClick={() => setTitle(suggestion)}
+                      onClick={() => applySuggestion(suggestion)}
                       className={`border px-3 py-1.5 text-sm transition ${
                         isSelected
                           ? "border-[var(--mt-accent)] bg-[var(--mt-accent-soft)] text-[var(--mt-ink)]"
                           : "border-[var(--mt-line)] text-[var(--mt-muted)] hover:border-[var(--mt-ink)] hover:text-[var(--mt-ink)]"
                       }`}
                     >
-                      {suggestion}
+                      {suggestion.title}
                     </button>
                   );
                 })}
@@ -176,38 +216,51 @@ const EquipmentReminderFormModal = ({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="mb-2 block text-sm text-[var(--mt-muted)]">
-                  Ostatnio
-                </label>
-                <input
-                  type="date"
-                  value={lastDoneAt}
-                  onChange={(e) => setLastDoneAt(e.target.value)}
-                  className={fieldClass}
-                />
-              </div>
-              <div>
-                <label className="mb-2 block text-sm text-[var(--mt-muted)]">
-                  Co ile miesięcy
-                </label>
+            <div>
+              <label className="mb-2 block text-sm text-[var(--mt-muted)]">
+                Ostatnio
+              </label>
+              <input
+                type="date"
+                value={lastDoneAt}
+                onChange={(e) => setLastDoneAt(e.target.value)}
+                className={fieldClass}
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm text-[var(--mt-muted)]">
+                Co ile
+              </label>
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-3">
                 <input
                   type="number"
                   min="1"
-                  max="60"
-                  value={intervalMonths}
-                  onChange={(e) => setIntervalMonths(e.target.value)}
-                  onBlur={handleIntervalBlur}
+                  max={intervalUnit === "week" ? 52 : 60}
+                  value={intervalCount}
+                  onChange={(e) => setIntervalCount(e.target.value)}
+                  onBlur={() => shiftDueDate(intervalCount, intervalUnit)}
                   placeholder="Puste = raz"
                   className={fieldClass}
                 />
+                <select
+                  value={intervalUnit}
+                  onChange={(e) => {
+                    const unit = e.target.value as ReminderIntervalUnit;
+                    setIntervalUnit(unit);
+                    shiftDueDate(intervalCount, unit);
+                  }}
+                  className={fieldClass}
+                >
+                  <option value="week">tygodnie</option>
+                  <option value="month">miesiące</option>
+                </select>
               </div>
             </div>
 
             <p className="-mt-2 text-sm text-[var(--mt-muted)]">
-              Zostaw cykl pusty, jeśli termin jest jednorazowy. Wpisane miesiące
-              przesuwają datę tak jak przy wizytach.
+              Zostaw liczbę pustą, jeśli termin jest jednorazowy. Po „Oznacz
+              wykonane” następny termin przesuwa się o ten cykl.
             </p>
 
             <div>

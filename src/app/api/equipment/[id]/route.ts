@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import {readEquipmentInput} from "@/lib/equipmentHelpers";
 import {connectDB} from "@/lib/mongodb";
 import Equipment from "@/models/Equipment";
+import EquipmentManual from "@/models/EquipmentManual";
 import EquipmentReminder from "@/models/EquipmentReminder";
 
 type RouteContext = {
@@ -120,6 +121,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     }
 
     await EquipmentReminder.deleteMany({userId, equipmentId: id});
+    await EquipmentManual.deleteMany({userId, equipmentId: id});
 
     return NextResponse.json({message: "Usunięto"});
   } catch (error) {

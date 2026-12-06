@@ -19,6 +19,7 @@ export type EquipmentReminderRecord = {
   lastDoneAt?: Date | string | null;
   nextDueAt?: Date | string | null;
   intervalMonths?: number | null;
+  intervalWeeks?: number | null;
   notes?: string;
   reminderDismissed?: boolean;
 };
@@ -44,6 +45,7 @@ export type EquipmentReminderInput = {
   lastDoneAt: Date | null;
   nextDueAt: Date;
   intervalMonths: number | null;
+  intervalWeeks: number | null;
   notes: string;
 };
 
@@ -93,6 +95,32 @@ export function addMonths(base: Date | string, months: number): Date {
   }
 
   return result;
+}
+
+export function addWeeks(base: Date | string, weeks: number): Date {
+  const date = parseCalendarDate(base);
+  const result = new Date(date);
+  result.setDate(result.getDate() + weeks * 7);
+  return result;
+}
+
+export function formatReminderCycle(item: {
+  intervalWeeks?: number | null;
+  intervalMonths?: number | null;
+}): string | null {
+  const weeks = item.intervalWeeks;
+
+  if (weeks) {
+    if (weeks === 1) return "co tydzień";
+    if (weeks < 5) return `co ${weeks} tygodnie`;
+    return `co ${weeks} tygodni`;
+  }
+
+  const months = item.intervalMonths;
+  if (!months) return null;
+  if (months === 1) return "co miesiąc";
+  if (months < 5) return `co ${months} miesiące`;
+  return `co ${months} miesięcy`;
 }
 
 export function cleanText(value: unknown, max = 2000): string {
@@ -236,6 +264,65 @@ export function parseIntervalMonths(
   return {ok: true, intervalMonths: Math.round(months)};
 }
 
+export function parseReminderInterval(body: {
+  intervalMonths?: unknown;
+  intervalWeeks?: unknown;
+  intervalUnit?: unknown;
+  intervalCount?: unknown;
+}):
+  | {ok: true; intervalMonths: number | null; intervalWeeks: number | null}
+  | {ok: false; message: string} {
+  const unit = body.intervalUnit;
+
+  if (unit === "week" || unit === "month") {
+    if (body.intervalCount === "" || body.intervalCount == null) {
+      return {ok: true, intervalMonths: null, intervalWeeks: null};
+    }
+
+    const count = Number(body.intervalCount);
+    const max = unit === "week" ? 52 : 60;
+
+    if (!Number.isFinite(count) || count <= 0 || count > max) {
+      return {
+        ok: false,
+        message:
+          unit === "week"
+            ? "Cykl podaj w tygodniach od 1 do 52"
+            : "Cykl podaj w miesiącach od 1 do 60",
+      };
+    }
+
+    const rounded = Math.round(count);
+
+    return unit === "week"
+      ? {ok: true, intervalMonths: null, intervalWeeks: rounded}
+      : {ok: true, intervalMonths: rounded, intervalWeeks: null};
+  }
+
+  const months = parseIntervalMonths(body.intervalMonths);
+  if (!months.ok) return months;
+
+  if (body.intervalWeeks === "" || body.intervalWeeks == null) {
+    return {
+      ok: true,
+      intervalMonths: months.intervalMonths,
+      intervalWeeks: null,
+    };
+  }
+
+  const weeks = Number(body.intervalWeeks);
+
+  if (!Number.isFinite(weeks) || weeks <= 0 || weeks > 52) {
+    return {ok: false, message: "Cykl podaj w tygodniach od 1 do 52"};
+  }
+
+  return {
+    ok: true,
+    intervalMonths: null,
+    intervalWeeks: Math.round(weeks),
+  };
+}
+
 export function readEquipmentInput(body: {
   name?: unknown;
   brand?: unknown;
@@ -273,6 +360,9 @@ export function readReminderInput(body: {
   lastDoneAt?: unknown;
   nextDueAt?: unknown;
   intervalMonths?: unknown;
+  intervalWeeks?: unknown;
+  intervalUnit?: unknown;
+  intervalCount?: unknown;
   notes?: unknown;
 }): {ok: true; data: EquipmentReminderInput} | {ok: false; message: string} {
   const title = cleanText(body.title, 160);
@@ -287,7 +377,7 @@ export function readReminderInput(body: {
     return {ok: false, message: "Termin przypomnienia jest wymagany"};
   }
 
-  const interval = parseIntervalMonths(body.intervalMonths);
+  const interval = parseReminderInterval(body);
   if (!interval.ok) return interval;
 
   let lastDoneAt: Date | null = null;
@@ -306,6 +396,7 @@ export function readReminderInput(body: {
       lastDoneAt,
       nextDueAt,
       intervalMonths: interval.intervalMonths,
+      intervalWeeks: interval.intervalWeeks,
       notes: cleanText(body.notes, 4000),
     },
   };

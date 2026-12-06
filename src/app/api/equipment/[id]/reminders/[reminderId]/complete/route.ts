@@ -3,7 +3,11 @@ import {NextResponse} from "next/server";
 import mongoose from "mongoose";
 
 import {todayCalendarDate} from "@/lib/calculateCurrentStock";
-import {enrichEquipmentReminder} from "@/lib/equipmentHelpers";
+import {
+  addMonths,
+  addWeeks,
+  enrichEquipmentReminder,
+} from "@/lib/equipmentHelpers";
 import {connectDB} from "@/lib/mongodb";
 import EquipmentReminder from "@/models/EquipmentReminder";
 
@@ -50,13 +54,38 @@ export async function POST(_request: Request, context: RouteContext) {
       );
     }
 
-    if (existing.reminderDismissed) {
+    const today = todayCalendarDate();
+    const weeks = Number(existing.intervalWeeks);
+    const months = Number(existing.intervalMonths);
+    const hasWeekCycle = Number.isFinite(weeks) && weeks > 0;
+    const hasMonthCycle = Number.isFinite(months) && months > 0;
+
+    if (hasWeekCycle || hasMonthCycle) {
+      const nextDueAt = hasWeekCycle
+        ? addWeeks(today, weeks)
+        : addMonths(today, months);
+
+      const item = await EquipmentReminder.findOneAndUpdate(
+        {_id: reminderId, equipmentId: id, userId},
+        {
+          lastDoneAt: today,
+          nextDueAt,
+          reminderDismissed: false,
+        },
+        {new: true}
+      );
+
       return NextResponse.json(
-        enrichEquipmentReminder(existing.toObject(), todayCalendarDate())
+        enrichEquipmentReminder(item!.toObject(), today)
       );
     }
 
-    // Tylko schowaj „Po terminie” / powiadomienie — daty bez zmian.
+    if (existing.reminderDismissed) {
+      return NextResponse.json(
+        enrichEquipmentReminder(existing.toObject(), today)
+      );
+    }
+
     const item = await EquipmentReminder.findOneAndUpdate(
       {_id: reminderId, equipmentId: id, userId},
       {reminderDismissed: true},
@@ -64,7 +93,7 @@ export async function POST(_request: Request, context: RouteContext) {
     );
 
     return NextResponse.json(
-      enrichEquipmentReminder(item!.toObject(), todayCalendarDate())
+      enrichEquipmentReminder(item!.toObject(), today)
     );
   } catch (error) {
     console.error("POST complete equipment reminder error:", error);

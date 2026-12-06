@@ -32,8 +32,13 @@ const EquipmentReminderSchema = new Schema(
       index: true,
     },
 
-    /** null = jednorazowy termin, bez cyklu. */
+    /** null = jednorazowy termin, bez cyklu. Ustawiane albo miesiące, albo tygodnie. */
     intervalMonths: {
+      type: Number,
+      default: null,
+    },
+
+    intervalWeeks: {
       type: Number,
       default: null,
     },
@@ -43,7 +48,7 @@ const EquipmentReminderSchema = new Schema(
       default: "",
     },
 
-    /** Po „Oznacz wykonane” — bez badge/powiadomienia, daty bez zmian. */
+    /** Jednorazowy termin: po „Oznacz wykonane” znika z pulpitu, data bez zmian. Cykl przesuwa następny termin. */
     reminderDismissed: {
       type: Boolean,
       default: false,

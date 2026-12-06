@@ -1,0 +1,208 @@
+"use client";
+
+import {useRef, useState} from "react";
+
+import ConfirmModal from "@/components/ConfirmModal";
+import type {EquipmentManualMeta} from "@/lib/equipmentManual";
+
+type EquipmentManualSectionProps = {
+  equipmentId: string;
+  initialManual: EquipmentManualMeta | null;
+};
+
+const formatSize = (size: number) => {
+  if (size < 1024 * 1024) {
+    return `${Math.max(1, Math.round(size / 1024))} KB`;
+  }
+
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+const EquipmentManualSection = ({
+  equipmentId,
+  initialManual,
+}: EquipmentManualSectionProps) => {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [manual, setManual] = useState(initialManual);
+  const [previewVersion, setPreviewVersion] = useState(0);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [error, setError] = useState("");
+
+  const previewSrc = manual
+    ? `/api/equipment/${equipmentId}/manual?v=${previewVersion}`
+    : "";
+  const isPdf = manual?.mimeType === "application/pdf";
+
+  const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+
+    if (!file) return;
+
+    try {
+      setIsUploading(true);
+      setError("");
+
+      const body = new FormData();
+      body.set("file", file);
+
+      const response = await fetch(`/api/equipment/${equipmentId}/manual`, {
+        method: "POST",
+        body,
+      });
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(data?.message || "Nie udało się załączyć instrukcji");
+      }
+
+      setManual({
+        fileName: data.fileName,
+        mimeType: data.mimeType,
+        size: data.size,
+      });
+      setPreviewVersion(Date.now());
+    } catch (err) {
+      console.error(err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Nie udało się załączyć instrukcji."
+      );
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    try {
+      setIsDeleting(true);
+      setError("");
+
+      const response = await fetch(`/api/equipment/${equipmentId}/manual`, {
+        method: "DELETE",
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.message || "Nie udało się usunąć instrukcji");
+      }
+
+      setManual(null);
+      setConfirmDelete(false);
+    } catch (err) {
+      console.error(err);
+      setError(
+        err instanceof Error ? err.message : "Nie udało się usunąć instrukcji."
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  return (
+    <section className="mt-10">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="font-display text-2xl tracking-tight">Instrukcja</h2>
+          <p className="mt-2 text-sm text-[var(--mt-muted)]">
+            PDF albo zdjęcie, do 5 MB. Widać je tylko na Twoim koncie.
+          </p>
+        </div>
+        <div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp"
+            className="sr-only"
+            onChange={handleFile}
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading}
+            className="bg-[var(--mt-ink)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--mt-accent)] disabled:opacity-50"
+          >
+            {isUploading
+              ? "Załączam…"
+              : manual
+                ? "Wymień plik"
+                : "Załącz instrukcję"}
+          </button>
+        </div>
+      </div>
+
+      {error ? (
+        <p className="mt-4 text-sm text-[var(--mt-signal)]">{error}</p>
+      ) : null}
+
+      {!manual ? (
+        <div className="mt-6 border border-dashed border-[var(--mt-line)] bg-white/40 px-6 py-10 text-center">
+          <p className="text-sm text-[var(--mt-muted)]">
+            Brak instrukcji. Wybierz plik z telefonu albo komputera.
+          </p>
+        </div>
+      ) : (
+        <div className="mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="min-w-0 text-sm">
+              <span className="font-medium wrap-break-word">{manual.fileName}</span>
+              <span className="text-[var(--mt-muted)]">
+                {" "}
+                · {formatSize(manual.size)}
+              </span>
+            </p>
+            <div className="flex gap-4">
+              <a
+                href={previewSrc}
+                target="_blank"
+                rel="noreferrer"
+                className="text-sm font-medium text-[var(--mt-accent)] underline-offset-4 hover:underline"
+              >
+                Otwórz
+              </a>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="text-sm font-medium text-[var(--mt-signal)] underline-offset-4 hover:underline"
+              >
+                Usuń
+              </button>
+            </div>
+          </div>
+
+          {isPdf ? (
+            <iframe
+              title={manual.fileName}
+              src={previewSrc}
+              className="mt-4 h-[70vh] w-full border border-[var(--mt-line)] bg-white"
+            />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- podgląd prywatnego pliku z API
+            <img
+              src={previewSrc}
+              alt={manual.fileName}
+              className="mt-4 max-h-[70vh] w-full border border-[var(--mt-line)] bg-white object-contain"
+            />
+          )}
+        </div>
+      )}
+
+      <ConfirmModal
+        isOpen={confirmDelete}
+        title="Usunąć instrukcję?"
+        description="Plik zniknie z karty. Tej operacji nie cofniesz."
+        isLoading={isDeleting}
+        onConfirm={handleDelete}
+        onClose={() => {
+          if (isDeleting) return;
+          setConfirmDelete(false);
+        }}
+      />
+    </section>
+  );
+};
+
+export default EquipmentManualSection;
