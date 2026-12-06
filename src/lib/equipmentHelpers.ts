@@ -146,6 +146,80 @@ export function parseSpecs(
   return {ok: true, specs};
 }
 
+export type EquipmentPlateRead = {
+  brand: string;
+  model: string;
+  serialNumber: string;
+  specs: EquipmentSpec[];
+};
+
+const emptyPlate = (): EquipmentPlateRead => ({
+  brand: "",
+  model: "",
+  serialNumber: "",
+  specs: [],
+});
+
+/** Zostawia tylko pary, które model faktycznie odczytał. Półpuste pomija. */
+export function readVisibleSpecs(input: unknown): EquipmentSpec[] {
+  if (!Array.isArray(input)) return [];
+
+  const specs: EquipmentSpec[] = [];
+
+  for (const entry of input) {
+    if (!entry || typeof entry !== "object") continue;
+
+    const record = entry as {name?: unknown; value?: unknown};
+    const name = cleanText(record.name, 80);
+    const value = cleanText(record.value, 200);
+
+    if (!name || !value) continue;
+
+    specs.push({name, value});
+    if (specs.length >= 40) break;
+  }
+
+  return specs;
+}
+
+export function parsePlateReading(raw: unknown): EquipmentPlateRead {
+  let value = raw;
+
+  if (typeof raw === "string") {
+    const trimmed = raw
+      .trim()
+      .replace(/^```(?:json)?/i, "")
+      .replace(/```$/i, "")
+      .trim();
+
+    if (!trimmed) return emptyPlate();
+
+    try {
+      value = JSON.parse(trimmed);
+    } catch {
+      return emptyPlate();
+    }
+  }
+
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return emptyPlate();
+  }
+
+  const record = value as {
+    brand?: unknown;
+    model?: unknown;
+    serialNumber?: unknown;
+    specs?: unknown;
+  };
+
+  return {
+    brand: cleanText(record.brand, 120),
+    model: cleanText(record.model, 160),
+    serialNumber: cleanText(record.serialNumber, 120),
+    specs: readVisibleSpecs(record.specs),
+  };
+}
+
 export function parseIntervalMonths(
   intervalMonths: unknown
 ): {ok: true; intervalMonths: number | null} | {ok: false; message: string} {

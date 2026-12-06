@@ -1,8 +1,9 @@
 "use client";
 
-import {useState} from "react";
+import {useEffect, useRef, useState} from "react";
 
 import ModalPortal from "@/components/ModalPortal";
+import {compressEquipmentPhoto} from "./compressEquipmentPhoto";
 
 export type EquipmentSpecInput = {
   name: string;
@@ -86,8 +87,114 @@ const EquipmentFormModal = ({
   );
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [isReading, setIsReading] = useState(false);
+  const [readMessage, setReadMessage] = useState("");
+  const [readFailed, setReadFailed] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const readRequestRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (photoUrl) URL.revokeObjectURL(photoUrl);
+    };
+  }, [photoUrl]);
 
   if (!isOpen) return null;
+
+  const applyPlate = (plate: {
+    brand?: string;
+    model?: string;
+    serialNumber?: string;
+    specs?: EquipmentSpecInput[];
+  }) => {
+    const nextBrand = plate.brand?.trim() || "";
+    const nextModel = plate.model?.trim() || "";
+    const nextSerial = plate.serialNumber?.trim() || "";
+    const nextSpecs = (plate.specs || []).filter(
+      (spec) => spec.name?.trim() && spec.value?.trim()
+    );
+
+    setBrand(nextBrand);
+    setModel(nextModel);
+    setSerialNumber(nextSerial);
+    setSpecs(toRows(nextSpecs));
+
+    const recognized =
+      Boolean(nextBrand || nextModel || nextSerial) || nextSpecs.length > 0;
+
+    setReadFailed(false);
+    setReadMessage(
+      recognized
+        ? "Sprawdź odczyt przy zdjęciu. Nieczytelne pola zostały puste. Karta zapisze się po kliknięciu Zapisz."
+        : "Na zdjęciu nie widać czytelnych danych. Uzupełnij kartę ręcznie."
+    );
+  };
+
+  const handlePhoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setReadFailed(true);
+      setReadMessage(
+        "Wybierz zdjęcie tabliczki. Kartę możesz uzupełnić ręcznie."
+      );
+      return;
+    }
+
+    const requestId = readRequestRef.current + 1;
+    readRequestRef.current = requestId;
+
+    try {
+      setIsReading(true);
+      setReadFailed(false);
+      setReadMessage("");
+      setError("");
+
+      const jpeg = await compressEquipmentPhoto(file);
+      if (requestId !== readRequestRef.current) return;
+
+      const preview = URL.createObjectURL(jpeg);
+      setPhotoUrl(preview);
+
+      const body = new FormData();
+      body.set("photo", jpeg, "tabliczka.jpg");
+
+      const response = await fetch("/api/equipment/plate", {
+        method: "POST",
+        body,
+      });
+
+      if (requestId !== readRequestRef.current) return;
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        setReadFailed(true);
+        setReadMessage(
+          data?.message ||
+            "Nie udało się odczytać zdjęcia. Możesz uzupełnić kartę ręcznie."
+        );
+        return;
+      }
+
+      applyPlate(data || {});
+    } catch (err) {
+      console.error(err);
+      if (requestId !== readRequestRef.current) return;
+      setReadFailed(true);
+      setReadMessage(
+        "Nie udało się odczytać zdjęcia. Możesz uzupełnić kartę ręcznie."
+      );
+    } finally {
+      if (requestId === readRequestRef.current) {
+        setIsReading(false);
+      }
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -157,7 +264,11 @@ const EquipmentFormModal = ({
   return (
     <ModalPortal>
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--mt-ink)]/40 px-4 backdrop-blur-sm">
-        <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto border border-[var(--mt-line)] bg-white p-7 shadow-sm">
+        <div
+          className={`max-h-[90vh] w-full overflow-y-auto border border-[var(--mt-line)] bg-white p-7 shadow-sm ${
+            photoUrl ? "max-w-5xl" : "max-w-lg"
+          }`}
+        >
           <div className="flex items-center justify-between">
             <div>
               <p className="text-[0.65rem] uppercase tracking-[0.2em] text-[var(--mt-muted)]">
@@ -183,7 +294,64 @@ const EquipmentFormModal = ({
             telefonie.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <div
+            className={
+              photoUrl
+                ? "mt-6 lg:grid lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)] lg:items-start lg:gap-6"
+                : "mt-6"
+            }
+          >
+            {photoUrl ? (
+              <figure className="sticky top-0 z-10 mb-4 bg-white pb-3 lg:mb-0">
+                <p className="mb-2 text-[0.65rem] uppercase tracking-[0.2em] text-[var(--mt-muted)]">
+                  Tabliczka
+                </p>
+                {/* eslint-disable-next-line @next/next/no-img-element -- podgląd blob URL przed zapisem */}
+                <img
+                  src={photoUrl}
+                  alt="Zdjęcie tabliczki znamionowej do sprawdzenia"
+                  className="max-h-52 w-full border border-[var(--mt-line)] bg-[var(--mt-bg)] object-contain lg:max-h-[70vh]"
+                />
+                <figcaption className="mt-2 text-sm text-[var(--mt-muted)]">
+                  Zdjęcie zostaje obok danych, żeby porównać odczyt. Do karty
+                  trafia dopiero po Zapisz.
+                </figcaption>
+              </figure>
+            ) : null}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={handlePhoto}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isReading || isSaving}
+                className="w-full border border-[var(--mt-line)] px-4 py-3.5 text-sm font-semibold text-[var(--mt-ink)] transition hover:border-[var(--mt-ink)] disabled:opacity-50"
+              >
+                {isReading ? "Odczytuję tabliczkę…" : "Dodaj ze zdjęcia"}
+              </button>
+              <p className="mt-2 text-sm text-[var(--mt-muted)]">
+                Zrób zdjęcie tabliczki albo wybierz je z galerii.
+              </p>
+              {readMessage ? (
+                <p
+                  className={`mt-2 text-sm ${
+                    readFailed
+                      ? "text-[var(--mt-signal)]"
+                      : "text-[var(--mt-muted)]"
+                  }`}
+                >
+                  {readMessage}
+                </p>
+              ) : null}
+            </div>
+
             <div>
               <label className="mb-2 block text-sm text-[var(--mt-muted)]">
                 Nazwa
@@ -351,20 +519,21 @@ const EquipmentFormModal = ({
               <button
                 type="button"
                 onClick={onClose}
-                disabled={isSaving}
+                disabled={isSaving || isReading}
                 className="flex-1 border border-[var(--mt-line)] px-4 py-3.5 text-sm font-medium transition hover:border-[var(--mt-ink)] disabled:opacity-50"
               >
                 Anuluj
               </button>
               <button
                 type="submit"
-                disabled={isSaving}
+                disabled={isSaving || isReading}
                 className="flex-1 bg-[var(--mt-ink)] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[var(--mt-accent)] disabled:opacity-50"
               >
-                {isSaving ? "Zapisuję…" : isEditing ? "Zapisz" : "Dodaj"}
+                {isSaving ? "Zapisuję…" : "Zapisz"}
               </button>
             </div>
           </form>
+          </div>
         </div>
       </div>
     </ModalPortal>
