@@ -288,6 +288,33 @@ const EquipmentManualSection = ({
                     {item.timing}
                   </p>
                 ) : null}
+                {item.supply ? (
+                  <div className="mt-3">
+                    <p className="text-[0.65rem] uppercase tracking-[0.16em] text-[var(--mt-muted)]">
+                      Czego użyć
+                    </p>
+                    {item.supply.unspecifiedSalt ? (
+                      <p className="mt-1 text-sm text-[var(--mt-ink)]">
+                        Instrukcja nie określa rodzaju soli
+                      </p>
+                    ) : null}
+                    {item.supply.type ? (
+                      <p className="mt-1 text-sm text-[var(--mt-ink)]">
+                        Typ: {item.supply.type}
+                      </p>
+                    ) : null}
+                    {item.supply.spec ? (
+                      <p className="mt-1 text-sm text-[var(--mt-ink)]">
+                        Parametry lub symbol: {item.supply.spec}
+                      </p>
+                    ) : null}
+                    {item.supply.amount ? (
+                      <p className="mt-1 text-sm text-[var(--mt-ink)]">
+                        Ilość: {item.supply.amount}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
                 {item.page ? (
                   <p className="mt-1 text-sm text-[var(--mt-muted)]">
                     str. {item.page}

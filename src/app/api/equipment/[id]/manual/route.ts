@@ -9,6 +9,7 @@ import {
   manualContentDisposition,
   safeManualFileName,
   sniffManualMime,
+  MAINTENANCE_VERSION,
   type ManualMaintenance,
 } from "@/lib/equipmentManual";
 import {maintenanceFromPdf} from "@/lib/readManualMaintenance";
@@ -264,9 +265,10 @@ export async function POST(request: Request, context: RouteContext) {
             size: combined.length,
             fileId,
             ...(maintenance
-              ? {
+                ? {
                   maintenanceStatus: maintenance.status,
                   maintenanceItems: maintenance.items,
+                  maintenanceVersion: MAINTENANCE_VERSION,
                 }
               : {}),
           },
@@ -274,7 +276,11 @@ export async function POST(request: Request, context: RouteContext) {
             data: "",
             ...(maintenance
               ? {}
-              : {maintenanceStatus: "", maintenanceItems: ""}),
+              : {
+                  maintenanceStatus: "",
+                  maintenanceItems: "",
+                  maintenanceVersion: "",
+                }),
           },
         },
         {upsert: true}

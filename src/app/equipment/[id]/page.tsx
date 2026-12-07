@@ -4,7 +4,11 @@ import {notFound, redirect} from "next/navigation";
 
 import AppShell from "@/components/dashboard/AppShell";
 import EquipmentDetail from "@/components/equipment/EquipmentDetail";
-import type {ManualMaintenance} from "@/lib/equipmentManual";
+import {
+  MAINTENANCE_VERSION,
+  type ManualMaintenance,
+  type ManualMaintenanceSupply,
+} from "@/lib/equipmentManual";
 import {readManualBytes} from "@/lib/equipmentManualStore";
 import {connectDB} from "@/lib/mongodb";
 import {maintenanceFromPdf} from "@/lib/readManualMaintenance";
@@ -44,26 +48,47 @@ export default async function EquipmentItemPage({params}: EquipmentPageProps) {
   }
 
   const manual = await EquipmentManual.findOne({userId, equipmentId: id})
-    .select("fileName mimeType size fileId data maintenanceStatus maintenanceItems")
+    .select(
+      "fileName mimeType size fileId data maintenanceStatus maintenanceVersion maintenanceItems"
+    )
     .lean();
 
   let maintenance: ManualMaintenance | null = null;
 
   if (manual?.mimeType === "application/pdf") {
     const storedStatus = manual.maintenanceStatus;
+    const storedIsCurrent = manual.maintenanceVersion === MAINTENANCE_VERSION;
 
     if (
-      storedStatus === "ready" ||
-      storedStatus === "empty" ||
-      storedStatus === "failed"
+      storedIsCurrent &&
+      (storedStatus === "ready" ||
+        storedStatus === "empty" ||
+        storedStatus === "failed")
     ) {
       maintenance = {
         status: storedStatus,
-        items: (manual.maintenanceItems || []).map((entry) => ({
-          action: entry.action,
-          timing: entry.timing || "",
-          page: entry.page ?? null,
-        })),
+        items: (manual.maintenanceItems || []).map((entry) => {
+          const supply = entry.supply;
+          const mapped: ManualMaintenanceSupply | null = supply
+            ? {
+                type: supply.type || "",
+                spec: supply.spec || "",
+                amount: supply.amount || "",
+                unspecifiedSalt: Boolean(supply.unspecifiedSalt),
+              }
+            : null;
+          const hasSupply = Boolean(
+            mapped &&
+              (mapped.type || mapped.spec || mapped.amount || mapped.unspecifiedSalt)
+          );
+
+          return {
+            action: entry.action,
+            timing: entry.timing || "",
+            page: entry.page ?? null,
+            supply: hasSupply ? mapped : null,
+          };
+        }),
       };
     } else {
       try {
@@ -80,6 +105,7 @@ export default async function EquipmentItemPage({params}: EquipmentPageProps) {
           $set: {
             maintenanceStatus: maintenance.status,
             maintenanceItems: maintenance.items,
+            maintenanceVersion: MAINTENANCE_VERSION,
           },
         }
       );

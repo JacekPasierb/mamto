@@ -6,10 +6,21 @@ export const MANUAL_MAX_BYTES = MANUAL_MAX_MB * 1024 * 1024;
 /** Jedno żądanie z plikiem binarnym na Netlify mieści około 4,5 MB. */
 export const MANUAL_CHUNK_BYTES = 3 * 1024 * 1024;
 
+/** Podbijane, gdy odczyt konserwacji dostaje nowe pola. */
+export const MAINTENANCE_VERSION = 2;
+
+export type ManualMaintenanceSupply = {
+  type: string;
+  spec: string;
+  amount: string;
+  unspecifiedSalt: boolean;
+};
+
 export type ManualMaintenanceItem = {
   action: string;
   timing: string;
   page: number | null;
+  supply: ManualMaintenanceSupply | null;
 };
 
 export type ManualMaintenance = {

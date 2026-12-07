@@ -50,6 +50,11 @@ const EquipmentManualSchema = new Schema(
       default: null,
     },
 
+    maintenanceVersion: {
+      type: Number,
+      default: null,
+    },
+
     maintenanceItems: {
       type: [
         new Schema(
@@ -57,6 +62,18 @@ const EquipmentManualSchema = new Schema(
             action: {type: String, required: true},
             timing: {type: String, default: ""},
             page: {type: Number, default: null},
+            supply: {
+              type: new Schema(
+                {
+                  type: {type: String, default: ""},
+                  spec: {type: String, default: ""},
+                  amount: {type: String, default: ""},
+                  unspecifiedSalt: {type: Boolean, default: false},
+                },
+                {_id: false}
+              ),
+              default: null,
+            },
           },
           {_id: false}
         ),

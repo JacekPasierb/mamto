@@ -6,14 +6,21 @@ const MAX_CHARS = 70_000;
 const PAGE_CHARS = 4_000;
 
 const MAINTENANCE_HINT =
-  /czyszcz|konserw|przegl|smar|oliw|filtr|wymie|serwis|kontrol|sprawdz|uszczel|odkamien|osad|reinig|wartung|pflege|inspektion|schmier|lubric|maintenance|clean|inspect|grease|interval|j[aä]hr|monat|w[oö]ch|weekly|monthly|yearly|annually|replace|austausch|tausch/i;
+  /czyszcz|konserw|przegl|smar|oliw|filtr|wymie|serwis|kontrol|sprawdz|uszczel|odkamien|osad|s[oó]l\b|salz|wkład|wklad|reinig|wartung|pflege|inspektion|schmier|lubric|maintenance|clean|inspect|grease|interval|j[aä]hr|monat|w[oö]ch|weekly|monthly|yearly|annually|replace|austausch|tausch/i;
 
 const PROMPT = `Czytasz fragment instrukcji obsługi. Wypisz wyłącznie czynności czyszczenia, konserwacji i przeglądów.
-Zwróć JSON: {"items":[{"action":"","timing":"","page":1}]}
+Zwróć JSON: {"items":[{"action":"","timing":"","page":1,"supply":null}]}
 Zasady:
 - action: krótko po polsku, co zrobić. Jedna czynność na wpis.
 - timing: jak często albo po jakim sygnale, wyłącznie gdy te słowa są w tekście przy tej czynności. Jeśli instrukcja tego nie podaje, zostaw pusty string. Nie szacuj i nie dopowiadaj częstotliwości.
 - page: numer z nagłówka "Strona N".
+- supply: null, gdy czynność nie wymaga materiału eksploatacyjnego. W przeciwnym razie obiekt {"type":"","spec":"","amount":"","unspecifiedSalt":false}.
+- supply dotyczy tego, co kupić albo czego użyć: sól, odkamieniacz, wkład filtra, smar, olej i podobne materiały wymienione przy czynności.
+- type: rodzaj materiału tak, jak podaje instrukcja, np. "sól tabletkowana", "odkamieniacz do ekspresów", "wkład filtra 10 cali". Samo słowo "sól" nie jest rodzajem — zostaw type puste.
+- spec: wymagane parametry albo symbol z instrukcji (norma, oznaczenie, rozmiar, typ). Pusty string, jeśli ich nie ma.
+- amount: ilość albo poziom napełnienia, tylko gdy producent je podaje. Pusty string w przeciwnym razie.
+- unspecifiedSalt: true wyłącznie gdy czynność każe uzupełnić sól, a instrukcja nie podaje rodzaju, parametrów ani symbolu. Nie zgaduj rodzaju soli.
+- Nie dopisuj marek, norm, symboli ani ilości spoza tekstu.
 - Pomiń montaż, bezpieczeństwo ogólne, dane techniczne i opis obsługi, jeśli to nie jest czyszczenie, konserwacja ani przegląd.
 - Nie proponuj przypomnień ani terminów spoza tekstu.
 - Jeśli nie ma takich czynności, zwróć {"items":[]}.`;
@@ -21,6 +28,43 @@ Zasady:
 function cleanLine(value: unknown, max: number) {
   if (typeof value !== "string") return "";
   return value.replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+function isGenericSalt(value: string) {
+  return /^(s[oó]l|salt|sole|salz|regeneriersalz)$/i.test(value.trim());
+}
+
+function readSupply(value: unknown, action: string) {
+  const record =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? (value as {
+          type?: unknown;
+          spec?: unknown;
+          amount?: unknown;
+          unspecifiedSalt?: unknown;
+        })
+      : null;
+
+  let type = cleanLine(record?.type, 160);
+  const spec = cleanLine(record?.spec, 180);
+  const amount = cleanLine(record?.amount, 80);
+  const aboutSalt = /s[oó]l|salt|sole|salz/i.test(`${action} ${type}`);
+
+  if (isGenericSalt(type)) type = "";
+
+  const refillsSalt =
+    aboutSalt &&
+    /uzupe[lł]n|dosyp|wsyp|nachf[uü]ll|einf[uü]ll|refill|top up/i.test(action);
+  const unspecifiedSalt = refillsSalt && !type && !spec;
+
+  if (!type && !spec && !amount && !unspecifiedSalt) return null;
+
+  return {
+    type,
+    spec,
+    amount,
+    unspecifiedSalt,
+  };
 }
 
 export function parseMaintenanceReading(
@@ -57,7 +101,12 @@ export function parseMaintenanceReading(
   for (const entry of itemsRaw) {
     if (!entry || typeof entry !== "object") continue;
 
-    const record = entry as {action?: unknown; timing?: unknown; page?: unknown};
+    const record = entry as {
+      action?: unknown;
+      timing?: unknown;
+      page?: unknown;
+      supply?: unknown;
+    };
     const action = cleanLine(record.action, 280);
     if (!action) continue;
 
@@ -71,6 +120,7 @@ export function parseMaintenanceReading(
       action,
       timing: cleanLine(record.timing, 180),
       page,
+      supply: readSupply(record.supply, action),
     });
 
     if (items.length >= 40) break;
@@ -169,7 +219,7 @@ export async function maintenanceFromPdf(
       body: JSON.stringify({
         model,
         temperature: 0,
-        max_tokens: 2500,
+        max_tokens: 3500,
         response_format: {type: "json_object"},
         messages: [
           {role: "system", content: PROMPT},
