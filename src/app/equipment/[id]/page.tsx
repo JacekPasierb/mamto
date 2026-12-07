@@ -86,6 +86,7 @@ export default async function EquipmentItemPage({params}: EquipmentPageProps) {
             action: entry.action,
             timing: entry.timing || "",
             page: entry.page ?? null,
+            source: entry.source || "",
             supply: hasSupply ? mapped : null,
           };
         }),

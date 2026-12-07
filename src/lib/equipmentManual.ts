@@ -7,7 +7,7 @@ export const MANUAL_MAX_BYTES = MANUAL_MAX_MB * 1024 * 1024;
 export const MANUAL_CHUNK_BYTES = 3 * 1024 * 1024;
 
 /** Podbijane, gdy odczyt konserwacji dostaje nowe pola. */
-export const MAINTENANCE_VERSION = 2;
+export const MAINTENANCE_VERSION = 3;
 
 export type ManualMaintenanceSupply = {
   type: string;
@@ -20,6 +20,7 @@ export type ManualMaintenanceItem = {
   action: string;
   timing: string;
   page: number | null;
+  source: string;
   supply: ManualMaintenanceSupply | null;
 };
 

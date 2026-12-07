@@ -62,6 +62,7 @@ const EquipmentManualSchema = new Schema(
             action: {type: String, required: true},
             timing: {type: String, default: ""},
             page: {type: Number, default: null},
+            source: {type: String, default: ""},
             supply: {
               type: new Schema(
                 {

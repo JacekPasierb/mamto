@@ -315,9 +315,10 @@ const EquipmentManualSection = ({
                     ) : null}
                   </div>
                 ) : null}
-                {item.page ? (
+                {item.source || item.page ? (
                   <p className="mt-1 text-sm text-[var(--mt-muted)]">
-                    str. {item.page}
+                    Źródło: {item.source || "instrukcja"}
+                    {item.page ? `, str. ${item.page}` : ""}
                   </p>
                 ) : null}
               </li>

@@ -1,29 +1,44 @@
-import {extractText, getDocumentProxy} from "unpdf";
+import {extractText, getDocumentProxy, renderPageAsImage} from "unpdf";
 
 import type {ManualMaintenance, ManualMaintenanceItem} from "@/lib/equipmentManual";
 
 const MAX_CHARS = 70_000;
-const PAGE_CHARS = 4_000;
+const PAGE_CHARS = 6_000;
+const TEXT_PAGE_MIN = 80;
+const PAGE_VISION_MODEL = "gpt-4o";
 
-const MAINTENANCE_HINT =
-  /czyszcz|konserw|przegl|smar|oliw|filtr|wymie|serwis|kontrol|sprawdz|uszczel|odkamien|osad|s[oó]l\b|salz|wkład|wklad|reinig|wartung|pflege|inspektion|schmier|lubric|maintenance|clean|inspect|grease|interval|j[aä]hr|monat|w[oö]ch|weekly|monthly|yearly|annually|replace|austausch|tausch/i;
+const OPERATION_HINT =
+  /czyszcz|konserw|przegl|smar|oliw|filtr|wymie|serwis|kontrol|sprawdz|uszczel|odkamien|osad|s[oó]l|salz|wkład|wklad|poziom|uzupe[lł]|pastyl|eksploat|dosyp|wsyp|dope[lł]n|reinig|wartung|pflege|inspektion|schmier|lubric|maintenance|clean|inspect|grease|interval|j[aä]hr|monat|w[oö]ch|weekly|monthly|yearly|annually|replace|austausch|tausch/i;
 
-const PROMPT = `Czytasz fragment instrukcji obsługi. Wypisz wyłącznie czynności czyszczenia, konserwacji i przeglądów.
-Zwróć JSON: {"items":[{"action":"","timing":"","page":1,"supply":null}]}
+const PROMPT = `Czytasz całą instrukcję obsługi, nie tylko rozdziały „Konserwacja” albo „Serwis”.
+Wypisz czynności bieżącej obsługi: czyszczenie, kontrolę poziomu i uzupełnianie materiałów eksploatacyjnych, a także konserwację i przeglądy.
+Zwróć JSON: {"items":[{"action":"","timing":"","page":1,"source":"","supply":null}]}
 Zasady:
 - action: krótko po polsku, co zrobić. Jedna czynność na wpis.
-- timing: jak często albo po jakim sygnale, wyłącznie gdy te słowa są w tekście przy tej czynności. Jeśli instrukcja tego nie podaje, zostaw pusty string. Nie szacuj i nie dopowiadaj częstotliwości.
-- page: numer z nagłówka "Strona N".
-- supply: null, gdy czynność nie wymaga materiału eksploatacyjnego. W przeciwnym razie obiekt {"type":"","spec":"","amount":"","unspecifiedSalt":false}.
-- supply dotyczy tego, co kupić albo czego użyć: sól, odkamieniacz, wkład filtra, smar, olej i podobne materiały wymienione przy czynności.
-- type: rodzaj materiału tak, jak podaje instrukcja, np. "sól tabletkowana", "odkamieniacz do ekspresów", "wkład filtra 10 cali". Samo słowo "sól" nie jest rodzajem — zostaw type puste.
-- spec: wymagane parametry albo symbol z instrukcji (norma, oznaczenie, rozmiar, typ). Pusty string, jeśli ich nie ma.
-- amount: ilość albo poziom napełnienia, tylko gdy producent je podaje. Pusty string w przeciwnym razie.
-- unspecifiedSalt: true wyłącznie gdy czynność każe uzupełnić sól, a instrukcja nie podaje rodzaju, parametrów ani symbolu. Nie zgaduj rodzaju soli.
-- Nie dopisuj marek, norm, symboli ani ilości spoza tekstu.
-- Pomiń montaż, bezpieczeństwo ogólne, dane techniczne i opis obsługi, jeśli to nie jest czyszczenie, konserwacja ani przegląd.
-- Nie proponuj przypomnień ani terminów spoza tekstu.
+- Szukaj w całej instrukcji, także w rozdziałach instalacji, uruchomienia i użytkowania.
+- timing: okres albo sygnał wyłącznie wtedy, gdy instrukcja go podaje (np. „co 6 miesięcy”, „gdy poziom spadnie poniżej 1/4”). Jeśli jest tylko „systematycznie” albo „regularnie”, zostaw timing pusty i wpisz to w action. Nie wymyślaj częstotliwości.
+- page: numer z nagłówka "Strona N" (strona pliku PDF).
+- source: punkt albo rozdział z instrukcji, np. "pkt 2.9 Poziom soli" albo "rozdział 3". Pusty string, jeśli nie da się wskazać.
+- supply: null, gdy czynność nie wymaga materiału. W przeciwnym razie {"type":"","spec":"","amount":"","unspecifiedSalt":false}.
+- type: rodzaj materiału tak, jak w instrukcji. "sól pastylkowana" albo "sól pastylkowa" jest rodzajem. Samo słowo "sól" nie jest rodzajem — zostaw type puste.
+- spec: parametry albo symbol, tylko gdy są w tekście.
+- amount: ilość albo poziom, tylko gdy producent je podaje.
+- unspecifiedSalt: true tylko gdy czynność każe uzupełnić sól, a instrukcja nie podaje rodzaju. Nie zgaduj rodzaju.
+- Jeśli instrukcja pisze „sól pastylkowana” albo „sól pastylkowa”, zapisz to w supply.type. Nie dodawaj soli ani innego materiału, którego nie ma w tekście tej instrukcji.
+- Gdy instrukcja każe systematycznie kontrolować poziom materiału i uzupełniać go bez podania okresu, action ma brzmieć jak „Regularnie sprawdzaj … i uzupełniaj w razie potrzeby.”, a timing zostaw puste.
+- Pomiń sam montaż, ostrzeżenia ogólne i tabele danych technicznych, jeśli nie mówią, czego użyć albo co kontrolować w trakcie pracy.
+- Nie proponuj przypomnień.
 - Jeśli nie ma takich czynności, zwróć {"items":[]}.`;
+
+const OCR_PROMPT = `${PROMPT}
+Czytasz jeden obraz jednej strony PDF, nie warstwę tekstową.
+- Na stronie mogą być dwie kolumny w różnych językach. Czytaj wyłącznie kolumnę po polsku (stopka PL). Kolumny ze stopką EN albo RU pomiń w całości, także gdy opisują to samo.
+- Jeśli na tej stronie nie ma kolumny polskiej, zwróć {"items":[]}.
+- page ustaw na numer strony PDF podany przy obrazie. Nie przepisuj numeru wydrukowanego na dole kolumny.
+- W punkcie „Poziom soli” granice 1/4 i 1/2 dotyczą wysokości soli, nie poziomu wody. Zapisz je w spec albo amount czynności o soli. Nie twórz osobnej czynności „sprawdź poziom wody”.
+- Zdanie, że sól ma być kilka centymetrów poniżej lustra wody albo że lustro wody ma być ok. 4 cm powyżej soli, dopisz do tej samej czynności o soli.
+- Gdy na stronie jest „sól pastylkowana” albo „sól pastylkowa”, wpisz to dosłownie w supply.type czynności o soli. Nie zamieniaj tego na „tabletkowa”.
+- Rozdział o przygotowaniu do uruchomienia uwzględnij, gdy każe zasypać sól i podaje rodzaj albo ilość.`;
 
 function cleanLine(value: unknown, max: number) {
   if (typeof value !== "string") return "";
@@ -36,14 +51,16 @@ function isGenericSalt(value: string) {
 
 function readSupply(value: unknown, action: string) {
   const record =
-    value && typeof value === "object" && !Array.isArray(value)
-      ? (value as {
-          type?: unknown;
-          spec?: unknown;
-          amount?: unknown;
-          unspecifiedSalt?: unknown;
-        })
-      : null;
+    typeof value === "string"
+      ? {type: value, spec: "", amount: "", unspecifiedSalt: false}
+      : value && typeof value === "object" && !Array.isArray(value)
+        ? (value as {
+            type?: unknown;
+            spec?: unknown;
+            amount?: unknown;
+            unspecifiedSalt?: unknown;
+          })
+        : null;
 
   let type = cleanLine(record?.type, 160);
   const spec = cleanLine(record?.spec, 180);
@@ -59,12 +76,11 @@ function readSupply(value: unknown, action: string) {
 
   if (!type && !spec && !amount && !unspecifiedSalt) return null;
 
-  return {
-    type,
-    spec,
-    amount,
-    unspecifiedSalt,
-  };
+  return {type, spec, amount, unspecifiedSalt};
+}
+
+function failed(): ManualMaintenance {
+  return {status: "failed", items: []};
 }
 
 export function parseMaintenanceReading(
@@ -80,21 +96,22 @@ export function parseMaintenanceReading(
       .replace(/```$/i, "")
       .trim();
 
-    if (!trimmed) return {status: "empty", items: []};
+    if (!trimmed) return failed();
 
     try {
       value = JSON.parse(trimmed);
     } catch {
-      return {status: "empty", items: []};
+      return failed();
     }
   }
 
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return {status: "empty", items: []};
+    return failed();
   }
 
   const itemsRaw = (value as {items?: unknown}).items;
-  if (!Array.isArray(itemsRaw)) return {status: "empty", items: []};
+  if (!Array.isArray(itemsRaw)) return failed();
+  if (!itemsRaw.length) return {status: "empty", items: []};
 
   const items: ManualMaintenanceItem[] = [];
 
@@ -105,10 +122,14 @@ export function parseMaintenanceReading(
       action?: unknown;
       timing?: unknown;
       page?: unknown;
+      source?: unknown;
       supply?: unknown;
     };
     const action = cleanLine(record.action, 280);
     if (!action) continue;
+
+    let timing = cleanLine(record.timing, 180);
+    if (/^(regularnie|systematycznie)\.?$/i.test(timing)) timing = "";
 
     const pageNumber = Number(record.page);
     const page =
@@ -118,8 +139,9 @@ export function parseMaintenanceReading(
 
     items.push({
       action,
-      timing: cleanLine(record.timing, 180),
+      timing,
       page,
+      source: cleanLine(record.source, 140),
       supply: readSupply(record.supply, action),
     });
 
@@ -131,40 +153,6 @@ export function parseMaintenanceReading(
   items.sort((left, right) => (left.page ?? 9999) - (right.page ?? 9999));
 
   return {status: "ready", items};
-}
-
-async function manualCorpus(bytes: Uint8Array) {
-  const pdf = await getDocumentProxy(new Uint8Array(bytes));
-
-  try {
-    const extracted = await extractText(pdf, {mergePages: false});
-    const pages = extracted.text
-      .map((page, index) => ({
-        page: index + 1,
-        text: page.replace(/\s+/g, " ").trim().slice(0, PAGE_CHARS),
-      }))
-      .filter((page) => page.text.length >= 40);
-
-    const total = pages.reduce((sum, page) => sum + page.text.length, 0);
-    const chosen =
-      total <= MAX_CHARS
-        ? pages
-        : pages.filter((page) => MAINTENANCE_HINT.test(page.text));
-
-    let used = 0;
-    const blocks: string[] = [];
-
-    for (const page of chosen) {
-      if (used >= MAX_CHARS) break;
-      blocks.push(`--- Strona ${page.page} ---\n${page.text}`);
-      used += page.text.length;
-    }
-
-    return {pageCount: extracted.totalPages, text: blocks.join("\n\n")};
-  } finally {
-    const closable = pdf as {destroy?: () => Promise<void>};
-    await closable.destroy?.();
-  }
 }
 
 function messageText(content: unknown) {
@@ -188,61 +176,273 @@ function messageText(content: unknown) {
     .join("");
 }
 
+async function completeJson(
+  system: string,
+  userContent: unknown,
+  timeoutMs: number,
+  model = process.env.EQUIPMENT_OCR_MODEL?.trim() || "gpt-4o-mini"
+) {
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  if (!apiKey) return null;
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    signal: AbortSignal.timeout(timeoutMs),
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0,
+      max_tokens: 4000,
+      response_format: {type: "json_object"},
+      messages: [
+        {role: "system", content: system},
+        {role: "user", content: userContent},
+      ],
+    }),
+  });
+
+  if (!response.ok) {
+    console.error("manual maintenance model failed", response.status);
+    return null;
+  }
+
+  const payload = (await response.json()) as {
+    choices?: {message?: {content?: unknown}}[];
+  };
+
+  return messageText(payload.choices?.[0]?.message?.content);
+}
+
+async function mapPool<T, R>(
+  items: T[],
+  limit: number,
+  run: (item: T) => Promise<R>
+) {
+  const results = new Array<R>(items.length);
+  let next = 0;
+
+  async function worker() {
+    while (next < items.length) {
+      const current = next;
+      next += 1;
+      results[current] = await run(items[current]);
+    }
+  }
+
+  await Promise.all(
+    Array.from({length: Math.min(limit, items.length)}, () => worker())
+  );
+  return results;
+}
+
+async function readVisualPages(
+  pdf: Awaited<ReturnType<typeof getDocumentProxy>>,
+  pageNumbers: number[],
+  pageCount: number
+) {
+  if (!pageNumbers.length) return {ok: true, items: [] as ManualMaintenanceItem[]};
+  if (!process.env.OPENAI_API_KEY?.trim()) return {ok: false, items: [] as ManualMaintenanceItem[]};
+
+  try {
+    const results = await mapPool(pageNumbers, 4, async (pageNumber) => {
+      const jpeg = await renderPageAsImage(pdf, pageNumber, {
+        canvasImport: () => import("@napi-rs/canvas"),
+        format: "jpeg",
+        width: 1800,
+        quality: 0.8,
+      });
+      const content: Array<
+        | {type: "text"; text: string}
+        | {type: "image_url"; image_url: {url: string; detail: "high"}}
+      > = [
+        {
+          type: "text",
+          text: `Strona PDF ${pageNumber}. Odczytaj czynności tylko z polskiej kolumny tej jednej strony. Nie przepisuj całej strony.`,
+        },
+        {
+          type: "image_url",
+          image_url: {
+            url: `data:image/jpeg;base64,${Buffer.from(jpeg).toString("base64")}`,
+            detail: "high",
+          },
+        },
+      ];
+
+      const raw = await completeJson(OCR_PROMPT, content, 40_000, PAGE_VISION_MODEL);
+      if (!raw) return failed();
+
+      const parsed = parseMaintenanceReading(raw, pageCount);
+      return {
+        ...parsed,
+        items: parsed.items.map((item) => ({...item, page: pageNumber})),
+      };
+    });
+
+    const items = results.flatMap((result) => result.items);
+    const answered = results.some((result) => result.status !== "failed");
+    const partial = results.some((result) => result.status === "failed");
+
+    return {ok: answered && !(partial && items.length === 0), items};
+  } catch (error) {
+    console.error("manual page read error", error);
+    return {ok: false, items: [] as ManualMaintenanceItem[]};
+  }
+}
+
+function packPages(
+  pages: {page: number; text: string}[],
+  pageCount: number
+) {
+  const usable = pages.filter((page) => page.text.length >= 40);
+  const total = usable.reduce((sum, page) => sum + page.text.length, 0);
+  const hinted = usable.filter((page) => OPERATION_HINT.test(page.text));
+  const chosen =
+    total <= MAX_CHARS ? usable : hinted.length > 0 ? hinted : usable;
+
+  let used = 0;
+  const blocks: string[] = [];
+
+  for (const page of chosen) {
+    if (used >= MAX_CHARS) break;
+    const text = page.text.slice(0, PAGE_CHARS);
+    blocks.push(`--- Strona ${page.page} ---\n${text}`);
+    used += text.length;
+  }
+
+  return {pageCount, text: blocks.join("\n\n"), readable: blocks.length > 0};
+}
+
+const NOT_OPERATION =
+  /zaprogramuj|programowania sterownik|temperatur|zaw[oó]r zwrotny|nie mo[zż]e by[cć] u[zż]ytkowan|niepod[lł][aą]czon/i;
+
+function actionKey(action: string) {
+  return action.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+function shareNamedSalt(items: ManualMaintenanceItem[]) {
+  const blob = items
+    .map((item) => `${item.action} ${item.supply?.type ?? ""}`)
+    .join("\n");
+  const type = /pastylkowan/i.test(blob)
+    ? "sól pastylkowana"
+    : /pastylkow|pastylk/i.test(blob)
+      ? "sól pastylkowa"
+      : /tabletk/i.test(blob)
+        ? "sól tabletkowa"
+        : "";
+
+  if (!type) return items;
+
+  return items.map((item) => {
+    if (!/s[oó]l/i.test(`${item.action} ${item.source}`)) return item;
+    if (item.supply?.type) return item;
+
+    const supply = item.supply ?? {
+      type: "",
+      spec: "",
+      amount: "",
+      unspecifiedSalt: false,
+    };
+
+    return {
+      ...item,
+      supply: {...supply, type, unspecifiedSalt: false},
+    };
+  });
+}
+
+function mergeItems(items: ManualMaintenanceItem[]) {
+  const seen = new Set<string>();
+  const unique: ManualMaintenanceItem[] = [];
+
+  for (const candidate of shareNamedSalt(items)) {
+    if (/poziom soli/i.test(candidate.source) && /poziom wody/i.test(candidate.action)) {
+      continue;
+    }
+    if (NOT_OPERATION.test(candidate.action)) continue;
+
+    let item = candidate;
+    if (
+      item.supply?.amount &&
+      !item.supply.spec &&
+      /^1\/[24]$/.test(item.supply.amount)
+    ) {
+      item = {
+        ...item,
+        supply: {...item.supply, spec: item.supply.amount, amount: ""},
+      };
+    }
+
+    const key = actionKey(item.action);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    unique.push(item);
+  }
+
+  unique.sort((left, right) => (left.page ?? 9999) - (right.page ?? 9999));
+  return unique.slice(0, 40);
+}
+
 export async function maintenanceFromPdf(
   bytes: Uint8Array
 ): Promise<ManualMaintenance> {
-  let corpus: {pageCount: number; text: string};
+  const pdf = await getDocumentProxy(new Uint8Array(bytes));
 
   try {
-    corpus = await manualCorpus(bytes);
-  } catch (error) {
-    console.error("manual text extract error", error);
-    return {status: "failed", items: []};
-  }
+    const extracted = await extractText(pdf, {mergePages: false});
+    const pageCount = extracted.totalPages;
+    const textPages: {page: number; text: string}[] = [];
+    const sparse: number[] = [];
 
-  if (!corpus.text) return {status: "empty", items: []};
+    extracted.text.forEach((page, index) => {
+      const text = page.replace(/\s+/g, " ").trim();
+      const letters = text.replace(/\s/g, "").length;
 
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
-
-  if (!apiKey) return {status: "failed", items: []};
-
-  const model = process.env.EQUIPMENT_OCR_MODEL?.trim() || "gpt-4o-mini";
-
-  try {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      signal: AbortSignal.timeout(45_000),
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0,
-        max_tokens: 3500,
-        response_format: {type: "json_object"},
-        messages: [
-          {role: "system", content: PROMPT},
-          {role: "user", content: corpus.text},
-        ],
-      }),
+      if (letters >= TEXT_PAGE_MIN) {
+        textPages.push({page: index + 1, text: text.slice(0, PAGE_CHARS)});
+      } else {
+        sparse.push(index + 1);
+      }
     });
 
-    if (!response.ok) {
-      console.error("manual maintenance read failed", response.status);
-      return {status: "failed", items: []};
+    const items: ManualMaintenanceItem[] = [];
+    let readFailed = false;
+
+    if (textPages.length > 0) {
+      const corpus = packPages(textPages, pageCount);
+
+      if (!corpus.readable) {
+        readFailed = true;
+      } else {
+        const raw = await completeJson(PROMPT, corpus.text, 45_000);
+        if (!raw) {
+          readFailed = true;
+        } else {
+          const parsed = parseMaintenanceReading(raw, pageCount);
+          if (parsed.status === "failed") readFailed = true;
+          items.push(...parsed.items);
+        }
+      }
     }
 
-    const payload = (await response.json()) as {
-      choices?: {message?: {content?: unknown}}[];
-    };
+    if (sparse.length > 0) {
+      const visual = await readVisualPages(pdf, sparse, pageCount);
+      if (!visual.ok) readFailed = true;
+      items.push(...visual.items);
+    }
 
-    return parseMaintenanceReading(
-      messageText(payload.choices?.[0]?.message?.content),
-      corpus.pageCount
-    );
+    const merged = mergeItems(items);
+    if (merged.length > 0) return {status: "ready", items: merged};
+    if (readFailed) return failed();
+
+    return {status: "empty", items: []};
   } catch (error) {
     console.error("manual maintenance read error", error);
-    return {status: "failed", items: []};
+    return failed();
+  } finally {
+    const closable = pdf as {destroy?: () => Promise<void>};
+    await closable.destroy?.();
   }
 }
