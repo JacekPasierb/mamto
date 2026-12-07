@@ -4,7 +4,10 @@ import {notFound, redirect} from "next/navigation";
 
 import AppShell from "@/components/dashboard/AppShell";
 import EquipmentDetail from "@/components/equipment/EquipmentDetail";
+import type {ManualMaintenance} from "@/lib/equipmentManual";
+import {readManualBytes} from "@/lib/equipmentManualStore";
 import {connectDB} from "@/lib/mongodb";
+import {maintenanceFromPdf} from "@/lib/readManualMaintenance";
 import Equipment from "@/models/Equipment";
 import EquipmentManual from "@/models/EquipmentManual";
 import UserSettings from "@/models/UserSettings";
@@ -41,8 +44,47 @@ export default async function EquipmentItemPage({params}: EquipmentPageProps) {
   }
 
   const manual = await EquipmentManual.findOne({userId, equipmentId: id})
-    .select("fileName mimeType size")
+    .select("fileName mimeType size fileId data maintenanceStatus maintenanceItems")
     .lean();
+
+  let maintenance: ManualMaintenance | null = null;
+
+  if (manual?.mimeType === "application/pdf") {
+    const storedStatus = manual.maintenanceStatus;
+
+    if (
+      storedStatus === "ready" ||
+      storedStatus === "empty" ||
+      storedStatus === "failed"
+    ) {
+      maintenance = {
+        status: storedStatus,
+        items: (manual.maintenanceItems || []).map((entry) => ({
+          action: entry.action,
+          timing: entry.timing || "",
+          page: entry.page ?? null,
+        })),
+      };
+    } else {
+      try {
+        const bytes = await readManualBytes(manual);
+        maintenance = await maintenanceFromPdf(bytes);
+      } catch (error) {
+        console.error("equipment manual maintenance error", error);
+        maintenance = {status: "failed", items: []};
+      }
+
+      await EquipmentManual.updateOne(
+        {_id: manual._id, userId},
+        {
+          $set: {
+            maintenanceStatus: maintenance.status,
+            maintenanceItems: maintenance.items,
+          },
+        }
+      );
+    }
+  }
 
   return (
     <AppShell>
@@ -53,6 +95,7 @@ export default async function EquipmentItemPage({params}: EquipmentPageProps) {
                 fileName: manual.fileName,
                 mimeType: manual.mimeType,
                 size: manual.size,
+                maintenance,
               }
             : null
         }

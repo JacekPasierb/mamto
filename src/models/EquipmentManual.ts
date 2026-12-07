@@ -42,6 +42,27 @@ const EquipmentManualSchema = new Schema(
       type: Buffer,
       required: false,
     },
+
+    /** ready = jest lista, empty = PDF bez takich czynności, failed = odczyt się nie udał. */
+    maintenanceStatus: {
+      type: String,
+      enum: ["ready", "empty", "failed", null],
+      default: null,
+    },
+
+    maintenanceItems: {
+      type: [
+        new Schema(
+          {
+            action: {type: String, required: true},
+            timing: {type: String, default: ""},
+            page: {type: Number, default: null},
+          },
+          {_id: false}
+        ),
+      ],
+      default: [],
+    },
   },
   {
     timestamps: true,

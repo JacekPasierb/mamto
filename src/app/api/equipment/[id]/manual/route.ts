@@ -9,7 +9,9 @@ import {
   manualContentDisposition,
   safeManualFileName,
   sniffManualMime,
+  type ManualMaintenance,
 } from "@/lib/equipmentManual";
+import {maintenanceFromPdf} from "@/lib/readManualMaintenance";
 import {
   deleteEquipmentManuals,
   deleteManualBytes,
@@ -244,6 +246,11 @@ export async function POST(request: Request, context: RouteContext) {
       equipmentId: id,
     }).select("fileId");
     const fileId = await saveManualBytes(combined, fileName, mimeType);
+    let maintenance: ManualMaintenance | null = null;
+
+    if (mimeType === "application/pdf") {
+      maintenance = await maintenanceFromPdf(combined);
+    }
 
     try {
       await EquipmentManual.findOneAndUpdate(
@@ -256,8 +263,19 @@ export async function POST(request: Request, context: RouteContext) {
             mimeType,
             size: combined.length,
             fileId,
+            ...(maintenance
+              ? {
+                  maintenanceStatus: maintenance.status,
+                  maintenanceItems: maintenance.items,
+                }
+              : {}),
           },
-          $unset: {data: ""},
+          $unset: {
+            data: "",
+            ...(maintenance
+              ? {}
+              : {maintenanceStatus: "", maintenanceItems: ""}),
+          },
         },
         {upsert: true}
       );
@@ -276,6 +294,7 @@ export async function POST(request: Request, context: RouteContext) {
       fileName,
       mimeType,
       size: combined.length,
+      maintenance,
     });
   } catch (error) {
     console.error("POST equipment manual error:", error);

@@ -8,6 +8,7 @@ import {
   MANUAL_MAX_BYTES,
   MANUAL_MAX_MB,
   type EquipmentManualMeta,
+  type ManualMaintenance,
 } from "@/lib/equipmentManual";
 
 type EquipmentManualSectionProps = {
@@ -29,6 +30,11 @@ const EquipmentManualSection = ({
 }: EquipmentManualSectionProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [manual, setManual] = useState(initialManual);
+  const [maintenance, setMaintenance] = useState<ManualMaintenance | null>(
+    initialManual?.mimeType === "application/pdf"
+      ? initialManual.maintenance ?? null
+      : null
+  );
   const [previewVersion, setPreviewVersion] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadLabel, setUploadLabel] = useState("");
@@ -59,9 +65,17 @@ const EquipmentManualSection = ({
       const total = Math.ceil(file.size / MANUAL_CHUNK_BYTES);
       const uploadId = crypto.randomUUID();
       let saved: EquipmentManualMeta | null = null;
+      let nextMaintenance: ManualMaintenance | null = null;
 
       for (let index = 0; index < total; index += 1) {
-        setUploadLabel(`Załączam… ${index + 1}/${total}`);
+        const isLast = index === total - 1;
+        const isPdfFile =
+          file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+        setUploadLabel(
+          isLast && isPdfFile
+            ? "Odczytuję konserwację…"
+            : `Załączam… ${index + 1}/${total}`
+        );
         const chunk = file.slice(
           index * MANUAL_CHUNK_BYTES,
           (index + 1) * MANUAL_CHUNK_BYTES
@@ -90,6 +104,12 @@ const EquipmentManualSection = ({
             mimeType: data.mimeType,
             size: data.size,
           };
+          nextMaintenance =
+            data.mimeType === "application/pdf" &&
+            data.maintenance &&
+            Array.isArray(data.maintenance.items)
+              ? data.maintenance
+              : null;
         }
       }
 
@@ -98,6 +118,9 @@ const EquipmentManualSection = ({
       }
 
       setManual(saved);
+      setMaintenance(
+        saved.mimeType === "application/pdf" ? nextMaintenance : null
+      );
       setPreviewVersion(Date.now());
     } catch (err) {
       console.error(err);
@@ -126,6 +149,7 @@ const EquipmentManualSection = ({
       }
 
       setManual(null);
+      setMaintenance(null);
       setConfirmDelete(false);
     } catch (err) {
       console.error(err);
@@ -138,6 +162,7 @@ const EquipmentManualSection = ({
   };
 
   return (
+    <>
     <section className="mt-10">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -228,7 +253,7 @@ const EquipmentManualSection = ({
       <ConfirmModal
         isOpen={confirmDelete}
         title="Usunąć instrukcję?"
-        description="Plik zniknie z karty. Tej operacji nie cofniesz."
+        description="Z karty zniknie plik i lista konserwacji odczytana z tej instrukcji."
         isLoading={isDeleting}
         onConfirm={handleDelete}
         onClose={() => {
@@ -237,6 +262,44 @@ const EquipmentManualSection = ({
         }}
       />
     </section>
+
+    {isPdf ? (
+      <section className="mt-10">
+        <h2 className="font-display text-2xl tracking-tight">Konserwacja</h2>
+        <p className="mt-2 text-sm text-[var(--mt-muted)]">
+          Czynności z załączonej instrukcji.
+        </p>
+
+        {maintenance?.status === "failed" ? (
+          <p className="mt-6 text-sm text-[var(--mt-signal)]">
+            Nie udało się odczytać konserwacji z instrukcji.
+          </p>
+        ) : !maintenance || maintenance.items.length === 0 ? (
+          <p className="mt-6 text-sm text-[var(--mt-muted)]">
+            W instrukcji nie znaleziono informacji o konserwacji
+          </p>
+        ) : (
+          <ul className="mt-4 divide-y divide-[var(--mt-line)] border-y border-[var(--mt-line)]">
+            {maintenance.items.map((item, index) => (
+              <li key={`${item.page ?? "x"}-${index}`} className="py-4">
+                <p className="text-base leading-relaxed">{item.action}</p>
+                {item.timing ? (
+                  <p className="mt-1 text-sm text-[var(--mt-muted)]">
+                    {item.timing}
+                  </p>
+                ) : null}
+                {item.page ? (
+                  <p className="mt-1 text-sm text-[var(--mt-muted)]">
+                    str. {item.page}
+                  </p>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    ) : null}
+    </>
   );
 };
 

@@ -46,6 +46,45 @@ export async function deleteManualBytes(fileId: unknown) {
   }
 }
 
+function asBuffer(data: unknown) {
+  if (!data) return null;
+  if (Buffer.isBuffer(data)) return data;
+  if (data instanceof Uint8Array) return Buffer.from(data);
+
+  if (typeof data === "object" && "buffer" in data) {
+    const inner = data.buffer;
+    if (inner instanceof Uint8Array) return Buffer.from(inner);
+  }
+
+  return null;
+}
+
+export async function readManualBytes(manual: {
+  fileId?: unknown;
+  data?: unknown;
+}) {
+  if (manual.fileId) {
+    const download = bucket().openDownloadStream(
+      new mongoose.Types.ObjectId(String(manual.fileId))
+    );
+    const chunks: Buffer[] = [];
+
+    for await (const chunk of download) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+
+    return Buffer.concat(chunks);
+  }
+
+  const inline = asBuffer(manual.data);
+
+  if (inline && inline.byteLength > 0) {
+    return inline;
+  }
+
+  throw new Error("Brak pliku instrukcji");
+}
+
 export function manualWebStream(fileId: unknown) {
   const download = bucket().openDownloadStream(
     new mongoose.Types.ObjectId(String(fileId))

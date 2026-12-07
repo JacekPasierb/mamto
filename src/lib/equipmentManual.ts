@@ -6,10 +6,22 @@ export const MANUAL_MAX_BYTES = MANUAL_MAX_MB * 1024 * 1024;
 /** Jedno żądanie z plikiem binarnym na Netlify mieści około 4,5 MB. */
 export const MANUAL_CHUNK_BYTES = 3 * 1024 * 1024;
 
+export type ManualMaintenanceItem = {
+  action: string;
+  timing: string;
+  page: number | null;
+};
+
+export type ManualMaintenance = {
+  status: "ready" | "empty" | "failed";
+  items: ManualMaintenanceItem[];
+};
+
 export type EquipmentManualMeta = {
   fileName: string;
   mimeType: string;
   size: number;
+  maintenance?: ManualMaintenance | null;
 };
 
 export function sniffManualMime(bytes: Uint8Array): string | null {
