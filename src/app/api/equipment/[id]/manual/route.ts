@@ -8,11 +8,11 @@ import {
   MANUAL_MAX_MB,
   manualContentDisposition,
   safeManualFileName,
+  MANUAL_SPEC_VERSION,
   sniffManualMime,
-  MAINTENANCE_VERSION,
-  type ManualMaintenance,
+  type ManualSpecs,
 } from "@/lib/equipmentManual";
-import {maintenanceFromPdf} from "@/lib/readManualMaintenance";
+import {specsFromPdf} from "@/lib/readManualSpecs";
 import {
   deleteEquipmentManuals,
   deleteManualBytes,
@@ -247,10 +247,15 @@ export async function POST(request: Request, context: RouteContext) {
       equipmentId: id,
     }).select("fileId");
     const fileId = await saveManualBytes(combined, fileName, mimeType);
-    let maintenance: ManualMaintenance | null = null;
+    let specs: ManualSpecs | null = null;
 
     if (mimeType === "application/pdf") {
-      maintenance = await maintenanceFromPdf(combined);
+      try {
+        specs = await specsFromPdf(combined);
+      } catch (specError) {
+        console.error("equipment manual spec error", specError);
+        specs = {status: "failed", items: []};
+      }
     }
 
     try {
@@ -264,22 +269,25 @@ export async function POST(request: Request, context: RouteContext) {
             mimeType,
             size: combined.length,
             fileId,
-            ...(maintenance
-                ? {
-                  maintenanceStatus: maintenance.status,
-                  maintenanceItems: maintenance.items,
-                  maintenanceVersion: MAINTENANCE_VERSION,
+            ...(specs
+              ? {
+                  specStatus: specs.status,
+                  specItems: specs.items,
+                  specVersion: MANUAL_SPEC_VERSION,
                 }
               : {}),
           },
           $unset: {
             data: "",
-            ...(maintenance
+            maintenanceStatus: "",
+            maintenanceItems: "",
+            maintenanceVersion: "",
+            ...(specs
               ? {}
               : {
-                  maintenanceStatus: "",
-                  maintenanceItems: "",
-                  maintenanceVersion: "",
+                  specStatus: "",
+                  specItems: "",
+                  specVersion: "",
                 }),
           },
         },
@@ -300,7 +308,7 @@ export async function POST(request: Request, context: RouteContext) {
       fileName,
       mimeType,
       size: combined.length,
-      maintenance,
+      specs,
     });
   } catch (error) {
     console.error("POST equipment manual error:", error);

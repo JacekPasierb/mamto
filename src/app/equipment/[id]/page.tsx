@@ -4,14 +4,10 @@ import {notFound, redirect} from "next/navigation";
 
 import AppShell from "@/components/dashboard/AppShell";
 import EquipmentDetail from "@/components/equipment/EquipmentDetail";
-import {
-  MAINTENANCE_VERSION,
-  type ManualMaintenance,
-  type ManualMaintenanceSupply,
-} from "@/lib/equipmentManual";
+import {MANUAL_SPEC_VERSION, type ManualSpecs} from "@/lib/equipmentManual";
 import {readManualBytes} from "@/lib/equipmentManualStore";
 import {connectDB} from "@/lib/mongodb";
-import {maintenanceFromPdf} from "@/lib/readManualMaintenance";
+import {specsFromPdf} from "@/lib/readManualSpecs";
 import Equipment from "@/models/Equipment";
 import EquipmentManual from "@/models/EquipmentManual";
 import UserSettings from "@/models/UserSettings";
@@ -48,65 +44,45 @@ export default async function EquipmentItemPage({params}: EquipmentPageProps) {
   }
 
   const manual = await EquipmentManual.findOne({userId, equipmentId: id})
-    .select(
-      "fileName mimeType size fileId data maintenanceStatus maintenanceVersion maintenanceItems"
-    )
+    .select("fileName mimeType size fileId data specStatus specVersion specItems")
     .lean();
 
-  let maintenance: ManualMaintenance | null = null;
+  let specs: ManualSpecs | null = null;
 
   if (manual?.mimeType === "application/pdf") {
-    const storedStatus = manual.maintenanceStatus;
-    const storedIsCurrent = manual.maintenanceVersion === MAINTENANCE_VERSION;
+    const storedStatus = manual.specStatus;
+    const storedIsCurrent = manual.specVersion === MANUAL_SPEC_VERSION;
 
     if (
       storedIsCurrent &&
-      (storedStatus === "ready" ||
-        storedStatus === "empty" ||
-        storedStatus === "failed")
+      (storedStatus === "ready" || storedStatus === "empty" || storedStatus === "failed")
     ) {
-      maintenance = {
+      specs = {
         status: storedStatus,
-        items: (manual.maintenanceItems || []).map((entry) => {
-          const supply = entry.supply;
-          const mapped: ManualMaintenanceSupply | null = supply
-            ? {
-                type: supply.type || "",
-                spec: supply.spec || "",
-                amount: supply.amount || "",
-                unspecifiedSalt: Boolean(supply.unspecifiedSalt),
-              }
-            : null;
-          const hasSupply = Boolean(
-            mapped &&
-              (mapped.type || mapped.spec || mapped.amount || mapped.unspecifiedSalt)
-          );
-
-          return {
-            action: entry.action,
-            timing: entry.timing || "",
-            page: entry.page ?? null,
-            source: entry.source || "",
-            supply: hasSupply ? mapped : null,
-          };
-        }),
+        items: (manual.specItems || []).map((entry) => ({
+          kind: entry.kind,
+          name: entry.name,
+          detail: entry.detail || "",
+          page: entry.page ?? null,
+          source: entry.source || "",
+        })),
       };
     } else {
       try {
         const bytes = await readManualBytes(manual);
-        maintenance = await maintenanceFromPdf(bytes);
+        specs = await specsFromPdf(bytes);
       } catch (error) {
-        console.error("equipment manual maintenance error", error);
-        maintenance = {status: "failed", items: []};
+        console.error("equipment manual spec error", error);
+        specs = {status: "failed", items: []};
       }
 
       await EquipmentManual.updateOne(
         {_id: manual._id, userId},
         {
           $set: {
-            maintenanceStatus: maintenance.status,
-            maintenanceItems: maintenance.items,
-            maintenanceVersion: MAINTENANCE_VERSION,
+            specStatus: specs.status,
+            specItems: specs.items,
+            specVersion: MANUAL_SPEC_VERSION,
           },
         }
       );
@@ -122,7 +98,7 @@ export default async function EquipmentItemPage({params}: EquipmentPageProps) {
                 fileName: manual.fileName,
                 mimeType: manual.mimeType,
                 size: manual.size,
-                maintenance,
+                specs,
               }
             : null
         }

@@ -43,38 +43,31 @@ const EquipmentManualSchema = new Schema(
       required: false,
     },
 
-    /** ready = jest lista, empty = PDF bez takich czynności, failed = odczyt się nie udał. */
-    maintenanceStatus: {
+    /** ready = jest lista, empty = instrukcja tego nie podaje, failed = odczyt się nie udał. */
+    specStatus: {
       type: String,
       enum: ["ready", "empty", "failed", null],
       default: null,
     },
 
-    maintenanceVersion: {
+    specVersion: {
       type: Number,
       default: null,
     },
 
-    maintenanceItems: {
+    specItems: {
       type: [
         new Schema(
           {
-            action: {type: String, required: true},
-            timing: {type: String, default: ""},
+            kind: {
+              type: String,
+              enum: ["agent", "battery", "salt", "bit", "socket"],
+              required: true,
+            },
+            name: {type: String, required: true},
+            detail: {type: String, default: ""},
             page: {type: Number, default: null},
             source: {type: String, default: ""},
-            supply: {
-              type: new Schema(
-                {
-                  type: {type: String, default: ""},
-                  spec: {type: String, default: ""},
-                  amount: {type: String, default: ""},
-                  unspecifiedSalt: {type: Boolean, default: false},
-                },
-                {_id: false}
-              ),
-              default: null,
-            },
           },
           {_id: false}
         ),

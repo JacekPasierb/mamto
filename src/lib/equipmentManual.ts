@@ -6,34 +6,37 @@ export const MANUAL_MAX_BYTES = MANUAL_MAX_MB * 1024 * 1024;
 /** Jedno żądanie z plikiem binarnym na Netlify mieści około 4,5 MB. */
 export const MANUAL_CHUNK_BYTES = 3 * 1024 * 1024;
 
-/** Podbijane, gdy odczyt konserwacji dostaje nowe pola. */
-export const MAINTENANCE_VERSION = 3;
+/** Podbijane, gdy odczyt zestawienia z instrukcji zmienia zasady. */
+export const MANUAL_SPEC_VERSION = 1;
 
-export type ManualMaintenanceSupply = {
-  type: string;
-  spec: string;
-  amount: string;
-  unspecifiedSalt: boolean;
-};
+export const MANUAL_SPEC_KINDS = [
+  "agent",
+  "battery",
+  "salt",
+  "bit",
+  "socket",
+] as const;
 
-export type ManualMaintenanceItem = {
-  action: string;
-  timing: string;
+export type ManualSpecKind = (typeof MANUAL_SPEC_KINDS)[number];
+
+export type ManualSpecItem = {
+  kind: ManualSpecKind;
+  name: string;
+  detail: string;
   page: number | null;
   source: string;
-  supply: ManualMaintenanceSupply | null;
 };
 
-export type ManualMaintenance = {
+export type ManualSpecs = {
   status: "ready" | "empty" | "failed";
-  items: ManualMaintenanceItem[];
+  items: ManualSpecItem[];
 };
 
 export type EquipmentManualMeta = {
   fileName: string;
   mimeType: string;
   size: number;
-  maintenance?: ManualMaintenance | null;
+  specs?: ManualSpecs | null;
 };
 
 export function sniffManualMime(bytes: Uint8Array): string | null {

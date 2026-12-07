@@ -8,8 +8,17 @@ import {
   MANUAL_MAX_BYTES,
   MANUAL_MAX_MB,
   type EquipmentManualMeta,
-  type ManualMaintenance,
+  type ManualSpecKind,
+  type ManualSpecs,
 } from "@/lib/equipmentManual";
+
+const SPEC_LABEL: Record<ManualSpecKind, string> = {
+  agent: "Środek",
+  battery: "Bateria",
+  salt: "Rodzaj soli",
+  bit: "Wiertło",
+  socket: "Nasadka",
+};
 
 type EquipmentManualSectionProps = {
   equipmentId: string;
@@ -30,10 +39,8 @@ const EquipmentManualSection = ({
 }: EquipmentManualSectionProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [manual, setManual] = useState(initialManual);
-  const [maintenance, setMaintenance] = useState<ManualMaintenance | null>(
-    initialManual?.mimeType === "application/pdf"
-      ? initialManual.maintenance ?? null
-      : null
+  const [specs, setSpecs] = useState<ManualSpecs | null>(
+    initialManual?.mimeType === "application/pdf" ? initialManual.specs ?? null : null
   );
   const [previewVersion, setPreviewVersion] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
@@ -65,16 +72,13 @@ const EquipmentManualSection = ({
       const total = Math.ceil(file.size / MANUAL_CHUNK_BYTES);
       const uploadId = crypto.randomUUID();
       let saved: EquipmentManualMeta | null = null;
-      let nextMaintenance: ManualMaintenance | null = null;
+      let nextSpecs: ManualSpecs | null = null;
 
       for (let index = 0; index < total; index += 1) {
         const isLast = index === total - 1;
-        const isPdfFile =
-          file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+        const isPdfFile = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
         setUploadLabel(
-          isLast && isPdfFile
-            ? "Odczytuję konserwację…"
-            : `Załączam… ${index + 1}/${total}`
+          isLast && isPdfFile ? "Odczytuję zestawienie…" : `Załączam… ${index + 1}/${total}`
         );
         const chunk = file.slice(
           index * MANUAL_CHUNK_BYTES,
@@ -104,11 +108,11 @@ const EquipmentManualSection = ({
             mimeType: data.mimeType,
             size: data.size,
           };
-          nextMaintenance =
+          nextSpecs =
             data.mimeType === "application/pdf" &&
-            data.maintenance &&
-            Array.isArray(data.maintenance.items)
-              ? data.maintenance
+            data.specs &&
+            Array.isArray(data.specs.items)
+              ? data.specs
               : null;
         }
       }
@@ -118,9 +122,7 @@ const EquipmentManualSection = ({
       }
 
       setManual(saved);
-      setMaintenance(
-        saved.mimeType === "application/pdf" ? nextMaintenance : null
-      );
+      setSpecs(saved.mimeType === "application/pdf" ? nextSpecs : null);
       setPreviewVersion(Date.now());
     } catch (err) {
       console.error(err);
@@ -149,7 +151,7 @@ const EquipmentManualSection = ({
       }
 
       setManual(null);
-      setMaintenance(null);
+      setSpecs(null);
       setConfirmDelete(false);
     } catch (err) {
       console.error(err);
@@ -253,7 +255,7 @@ const EquipmentManualSection = ({
       <ConfirmModal
         isOpen={confirmDelete}
         title="Usunąć instrukcję?"
-        description="Z karty zniknie plik i lista konserwacji odczytana z tej instrukcji."
+        description="Z karty zniknie plik instrukcji i zestawienie odczytane z tego pliku."
         isLoading={isDeleting}
         onConfirm={handleDelete}
         onClose={() => {
@@ -265,55 +267,29 @@ const EquipmentManualSection = ({
 
     {isPdf ? (
       <section className="mt-10">
-        <h2 className="font-display text-2xl tracking-tight">Konserwacja</h2>
+        <h2 className="font-display text-2xl tracking-tight">Z instrukcji</h2>
         <p className="mt-2 text-sm text-[var(--mt-muted)]">
-          Czynności z załączonej instrukcji.
+          Środki, baterie, sól, wiertła i nasadki podane przez producenta.
         </p>
 
-        {maintenance?.status === "failed" ? (
+        {specs?.status === "failed" ? (
           <p className="mt-6 text-sm text-[var(--mt-signal)]">
-            Nie udało się odczytać konserwacji z instrukcji.
+            Nie udało się odczytać tych danych z instrukcji.
           </p>
-        ) : !maintenance || maintenance.items.length === 0 ? (
+        ) : !specs || specs.items.length === 0 ? (
           <p className="mt-6 text-sm text-[var(--mt-muted)]">
-            W instrukcji nie znaleziono informacji o konserwacji
+            W instrukcji nie znaleziono zalecanych środków, baterii, soli, wierteł ani nasadek.
           </p>
         ) : (
           <ul className="mt-4 divide-y divide-[var(--mt-line)] border-y border-[var(--mt-line)]">
-            {maintenance.items.map((item, index) => (
-              <li key={`${item.page ?? "x"}-${index}`} className="py-4">
-                <p className="text-base leading-relaxed">{item.action}</p>
-                {item.timing ? (
-                  <p className="mt-1 text-sm text-[var(--mt-muted)]">
-                    {item.timing}
-                  </p>
-                ) : null}
-                {item.supply ? (
-                  <div className="mt-3">
-                    <p className="text-[0.65rem] uppercase tracking-[0.16em] text-[var(--mt-muted)]">
-                      Czego użyć
-                    </p>
-                    {item.supply.unspecifiedSalt ? (
-                      <p className="mt-1 text-sm text-[var(--mt-ink)]">
-                        Instrukcja nie określa rodzaju soli
-                      </p>
-                    ) : null}
-                    {item.supply.type ? (
-                      <p className="mt-1 text-sm text-[var(--mt-ink)]">
-                        Typ: {item.supply.type}
-                      </p>
-                    ) : null}
-                    {item.supply.spec ? (
-                      <p className="mt-1 text-sm text-[var(--mt-ink)]">
-                        Parametry lub symbol: {item.supply.spec}
-                      </p>
-                    ) : null}
-                    {item.supply.amount ? (
-                      <p className="mt-1 text-sm text-[var(--mt-ink)]">
-                        Ilość: {item.supply.amount}
-                      </p>
-                    ) : null}
-                  </div>
+            {specs.items.map((item, index) => (
+              <li key={`${item.kind}-${item.page ?? "x"}-${index}`} className="py-4">
+                <p className="text-[0.65rem] uppercase tracking-[0.16em] text-[var(--mt-muted)]">
+                  {SPEC_LABEL[item.kind]}
+                </p>
+                <p className="mt-1 text-base leading-relaxed">{item.name}</p>
+                {item.detail ? (
+                  <p className="mt-1 text-sm text-[var(--mt-ink)]">{item.detail}</p>
                 ) : null}
                 {item.source || item.page ? (
                   <p className="mt-1 text-sm text-[var(--mt-muted)]">
