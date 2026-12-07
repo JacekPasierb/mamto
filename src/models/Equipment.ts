@@ -48,6 +48,18 @@ const EquipmentSchema = new Schema(
       trim: true,
     },
 
+    powerSource: {
+      type: String,
+      enum: ["battery", "mains", "external", "none", "unknown"],
+      default: "unknown",
+    },
+
+    /** System albo modele akumulatorów. Tylko przy zasilaniu akumulatorowym. */
+    batteries: {
+      type: String,
+      default: "",
+    },
+
     /** Pasujące części i akcesoria. */
     parts: {
       type: String,

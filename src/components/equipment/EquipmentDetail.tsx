@@ -6,7 +6,10 @@ import {useCallback, useEffect, useState} from "react";
 
 import ConfirmModal from "@/components/ConfirmModal";
 import {toDateInputValue} from "@/lib/calculateCurrentStock";
-import {formatReminderCycle} from "@/lib/equipmentHelpers";
+import {
+  POWER_SOURCE_LABELS,
+  formatReminderCycle,
+} from "@/lib/equipmentHelpers";
 import {ListSkeleton} from "@/components/Skeleton";
 import EquipmentFormModal, {
   type EquipmentFormValues,
@@ -215,6 +218,13 @@ const EquipmentDetail = ({
           </p>
         ) : null}
 
+        <p className="mt-4 text-sm text-[var(--mt-muted)]">
+          Zasilanie:{" "}
+          <span className="text-base font-medium text-[var(--mt-ink)]">
+            {POWER_SOURCE_LABELS[equipment.powerSource] || "Nieustalone"}
+          </span>
+        </p>
+
         <section className="mt-10">
           <h2 className="font-display text-2xl tracking-tight">Parametry</h2>
           {equipment.specs.length === 0 ? (
@@ -236,6 +246,23 @@ const EquipmentDetail = ({
             </dl>
           )}
         </section>
+
+        {equipment.powerSource === "battery" ? (
+          <section className="mt-10">
+            <h2 className="font-display text-2xl tracking-tight">
+              Pasujące akumulatory
+            </h2>
+            {equipment.batteries ? (
+              <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed">
+                {equipment.batteries}
+              </p>
+            ) : (
+              <p className="mt-3 text-base text-[var(--mt-signal)]">
+                Zgodność do sprawdzenia
+              </p>
+            )}
+          </section>
+        ) : null}
 
         {equipment.parts ? (
           <section className="mt-10">

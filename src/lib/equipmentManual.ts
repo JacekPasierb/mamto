@@ -1,6 +1,10 @@
 import {sniffImageMime} from "@/lib/readEquipmentPlate";
 
-export const MANUAL_MAX_BYTES = 5 * 1024 * 1024;
+/** Pod limitem strumienia Netlify (20 MB) i nad typową instrukcją 18 MB. */
+export const MANUAL_MAX_MB = 19;
+export const MANUAL_MAX_BYTES = MANUAL_MAX_MB * 1024 * 1024;
+/** Jedno żądanie z plikiem binarnym na Netlify mieści około 4,5 MB. */
+export const MANUAL_CHUNK_BYTES = 3 * 1024 * 1024;
 
 export type EquipmentManualMeta = {
   fileName: string;

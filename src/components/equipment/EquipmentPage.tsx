@@ -54,6 +54,8 @@ const EquipmentPage = () => {
           brand: item.brand || "",
           model: item.model || "",
           serialNumber: item.serialNumber || "",
+          powerSource: item.powerSource || "unknown",
+          batteries: item.batteries || "",
           parts: item.parts || "",
           notes: item.notes || "",
           specs: Array.isArray(item.specs)

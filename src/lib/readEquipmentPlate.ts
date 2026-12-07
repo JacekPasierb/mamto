@@ -8,14 +8,23 @@ const MANUAL_FALLBACK =
 
 const PLATE_PROMPT = `Odczytujesz tabliczkę znamionową urządzenia ze zdjęcia.
 Zwróć wyłącznie JSON:
-{"brand":"","model":"","serialNumber":"","specs":[{"name":"","value":""}]}
+{"brand":"","model":"","serialNumber":"","powerSource":"unknown","voltage":"","powerMarking":"","batteryPack":"","specs":[{"name":"","value":""}]}
 Zasady:
 - Wpisuj tylko tekst wyraźnie widoczny na zdjęciu.
 - Nie zgaduj i nie uzupełniaj z wiedzy o produkcie. Nieczytelne albo nieobecne pole zostaw jako pusty string.
 - brand to marka albo producent.
 - model to oznaczenie modelu.
 - serialNumber to numer seryjny (S/N, SN, Serial). IAN, EAN i kod kreskowy, jeśli nie są numerem seryjnym, daj do specs.
-- specs to widoczne parametry jako pary nazwa–wartość, np. moc, napięcie, obroty, uchwyt, ciśnienie, pojemność, IAN. Nazwa po polsku, wartość tak jak na tabliczce.
+- voltage to widoczne napięcie, tak jak na tabliczce, np. "18 V", "230 V~", "20 V max".
+- powerMarking to inne widoczne oznaczenie zasilania: AC, DC, Li-ion, symbol prądu, wejście zasilacza. Nie powtarzaj samego napięcia.
+- powerSource wybierz wyłącznie z: battery, mains, external, none, unknown.
+  battery — widać akumulator, Li-ion, cordless albo nazwę systemu baterii.
+  mains — widać sieć: 230 V, 220 V, 110 V, AC albo ~.
+  external — widać zasilacz zewnętrzny albo wejście DC z zasilacza, a nie akumulator narzędzia.
+  none — widać, że sprzęt nie ma zasilania elektrycznego.
+  unknown — ze zdjęcia nie da się tego ustalić.
+- batteryPack to nazwa systemu albo model akumulatora tylko wtedy, gdy te słowa są na zdjęciu, np. "X-Change", "POWER FOR ALL 18V", "ONE+", "PBA 18V". Samo napięcie, samo "Li-ion" i samo "DC" zostaw jako pusty string.
+- specs to pozostałe widoczne parametry jako pary nazwa–wartość, np. moc, obroty, uchwyt, ciśnienie, pojemność, IAN. Nazwa po polsku, wartość tak jak na tabliczce. Napięcia nie dubluj, jeśli jest w voltage.
 - Pomiń puste pary.`;
 
 export function sniffImageMime(bytes: Uint8Array): string | null {

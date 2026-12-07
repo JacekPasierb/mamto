@@ -32,9 +32,15 @@ const EquipmentManualSchema = new Schema(
       required: true,
     },
 
+    /** Plik w GridFS. Puste przy starszych instrukcjach trzymanych w data. */
+    fileId: {
+      type: Schema.Types.ObjectId,
+      default: null,
+    },
+
     data: {
       type: Buffer,
-      required: true,
+      required: false,
     },
   },
   {

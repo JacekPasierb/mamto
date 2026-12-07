@@ -3,6 +3,11 @@
 import {useEffect, useRef, useState} from "react";
 
 import ModalPortal from "@/components/ModalPortal";
+import {
+  POWER_SOURCES,
+  POWER_SOURCE_LABELS,
+  type PowerSource,
+} from "@/lib/equipmentHelpers";
 import {compressEquipmentPhoto} from "./compressEquipmentPhoto";
 
 export type EquipmentSpecInput = {
@@ -16,6 +21,8 @@ export type EquipmentFormValues = {
   brand: string;
   model: string;
   serialNumber: string;
+  powerSource: PowerSource;
+  batteries: string;
   parts: string;
   notes: string;
   specs: EquipmentSpecInput[];
@@ -49,6 +56,8 @@ const mapSaved = (saved: {
   brand?: string;
   model?: string;
   serialNumber?: string;
+  powerSource?: PowerSource;
+  batteries?: string;
   parts?: string;
   notes?: string;
   specs?: {name?: string; value?: string}[];
@@ -58,6 +67,8 @@ const mapSaved = (saved: {
   brand: saved.brand || "",
   model: saved.model || "",
   serialNumber: saved.serialNumber || "",
+  powerSource: saved.powerSource || "unknown",
+  batteries: saved.batteries || "",
   parts: saved.parts || "",
   notes: saved.notes || "",
   specs: Array.isArray(saved.specs)
@@ -80,6 +91,10 @@ const EquipmentFormModal = ({
   const [brand, setBrand] = useState(equipment?.brand ?? "");
   const [model, setModel] = useState(equipment?.model ?? "");
   const [serialNumber, setSerialNumber] = useState(equipment?.serialNumber ?? "");
+  const [powerSource, setPowerSource] = useState<PowerSource>(
+    equipment?.powerSource ?? "unknown"
+  );
+  const [batteries, setBatteries] = useState(equipment?.batteries ?? "");
   const [parts, setParts] = useState(equipment?.parts ?? "");
   const [notes, setNotes] = useState(equipment?.notes ?? "");
   const [specs, setSpecs] = useState<SpecRow[]>(() =>
@@ -106,11 +121,15 @@ const EquipmentFormModal = ({
     brand?: string;
     model?: string;
     serialNumber?: string;
+    powerSource?: PowerSource;
+    batteries?: string;
     specs?: EquipmentSpecInput[];
   }) => {
     const nextBrand = plate.brand?.trim() || "";
     const nextModel = plate.model?.trim() || "";
     const nextSerial = plate.serialNumber?.trim() || "";
+    const nextPower = plate.powerSource || "unknown";
+    const nextBatteries = nextPower === "battery" ? plate.batteries?.trim() || "" : "";
     const nextSpecs = (plate.specs || []).filter(
       (spec) => spec.name?.trim() && spec.value?.trim()
     );
@@ -118,10 +137,15 @@ const EquipmentFormModal = ({
     setBrand(nextBrand);
     setModel(nextModel);
     setSerialNumber(nextSerial);
+    setPowerSource(nextPower);
+    setBatteries(nextBatteries);
     setSpecs(toRows(nextSpecs));
 
     const recognized =
-      Boolean(nextBrand || nextModel || nextSerial) || nextSpecs.length > 0;
+      Boolean(nextBrand || nextModel || nextSerial) ||
+      nextPower !== "unknown" ||
+      Boolean(nextBatteries) ||
+      nextSpecs.length > 0;
 
     setReadFailed(false);
     setReadMessage(
@@ -208,6 +232,8 @@ const EquipmentFormModal = ({
         brand,
         model,
         serialNumber,
+        powerSource,
+        batteries: powerSource === "battery" ? batteries : "",
         parts,
         notes,
         specs: specs.map(({name: specName, value}) => ({
@@ -404,6 +430,43 @@ const EquipmentFormModal = ({
                 {...plainField}
               />
             </div>
+
+            <div>
+              <label className="mb-2 block text-sm text-[var(--mt-muted)]">
+                Zasilanie
+              </label>
+              <select
+                value={powerSource}
+                onChange={(e) => setPowerSource(e.target.value as PowerSource)}
+                className={fieldClass}
+              >
+                {POWER_SOURCES.map((source) => (
+                  <option key={source} value={source}>
+                    {POWER_SOURCE_LABELS[source]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {powerSource === "battery" ? (
+              <div>
+                <label className="mb-2 block text-sm text-[var(--mt-muted)]">
+                  Pasujące akumulatory
+                </label>
+                <textarea
+                  value={batteries}
+                  onChange={(e) => setBatteries(e.target.value)}
+                  rows={3}
+                  placeholder="Np. Parkside X 20 V Team"
+                  className={`${fieldClass} resize-y`}
+                />
+                {batteries.trim() ? null : (
+                  <p className="mt-2 text-sm text-[var(--mt-signal)]">
+                    Zgodność do sprawdzenia
+                  </p>
+                )}
+              </div>
+            ) : null}
 
             <div>
               <div className="mb-2 flex items-end justify-between gap-3">

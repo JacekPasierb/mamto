@@ -3,7 +3,12 @@
 import {useRef, useState} from "react";
 
 import ConfirmModal from "@/components/ConfirmModal";
-import type {EquipmentManualMeta} from "@/lib/equipmentManual";
+import {
+  MANUAL_CHUNK_BYTES,
+  MANUAL_MAX_BYTES,
+  MANUAL_MAX_MB,
+  type EquipmentManualMeta,
+} from "@/lib/equipmentManual";
 
 type EquipmentManualSectionProps = {
   equipmentId: string;
@@ -26,6 +31,7 @@ const EquipmentManualSection = ({
   const [manual, setManual] = useState(initialManual);
   const [previewVersion, setPreviewVersion] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadLabel, setUploadLabel] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
@@ -41,28 +47,57 @@ const EquipmentManualSection = ({
 
     if (!file) return;
 
+    if (file.size <= 0 || file.size > MANUAL_MAX_BYTES) {
+      setError(`Plik jest pusty albo większy niż ${MANUAL_MAX_MB} MB.`);
+      return;
+    }
+
     try {
       setIsUploading(true);
       setError("");
 
-      const body = new FormData();
-      body.set("file", file);
+      const total = Math.ceil(file.size / MANUAL_CHUNK_BYTES);
+      const uploadId = crypto.randomUUID();
+      let saved: EquipmentManualMeta | null = null;
 
-      const response = await fetch(`/api/equipment/${equipmentId}/manual`, {
-        method: "POST",
-        body,
-      });
-      const data = await response.json().catch(() => null);
+      for (let index = 0; index < total; index += 1) {
+        setUploadLabel(`Załączam… ${index + 1}/${total}`);
+        const chunk = file.slice(
+          index * MANUAL_CHUNK_BYTES,
+          (index + 1) * MANUAL_CHUNK_BYTES
+        );
+        const body = new FormData();
+        body.set("uploadId", uploadId);
+        body.set("index", String(index));
+        body.set("total", String(total));
+        body.set("fileSize", String(file.size));
+        body.set("fileName", file.name);
+        body.set("chunk", chunk, file.name);
 
-      if (!response.ok) {
-        throw new Error(data?.message || "Nie udało się załączyć instrukcji");
+        const response = await fetch(`/api/equipment/${equipmentId}/manual`, {
+          method: "POST",
+          body,
+        });
+        const data = await response.json().catch(() => null);
+
+        if (!response.ok) {
+          throw new Error(data?.message || "Nie udało się załączyć instrukcji");
+        }
+
+        if (data?.fileName) {
+          saved = {
+            fileName: data.fileName,
+            mimeType: data.mimeType,
+            size: data.size,
+          };
+        }
       }
 
-      setManual({
-        fileName: data.fileName,
-        mimeType: data.mimeType,
-        size: data.size,
-      });
+      if (!saved) {
+        throw new Error("Nie udało się załączyć instrukcji");
+      }
+
+      setManual(saved);
       setPreviewVersion(Date.now());
     } catch (err) {
       console.error(err);
@@ -108,7 +143,7 @@ const EquipmentManualSection = ({
         <div>
           <h2 className="font-display text-2xl tracking-tight">Instrukcja</h2>
           <p className="mt-2 text-sm text-[var(--mt-muted)]">
-            PDF albo zdjęcie, do 5 MB. Widać je tylko na Twoim koncie.
+            PDF albo zdjęcie, do {MANUAL_MAX_MB} MB. Widać je tylko na Twoim koncie.
           </p>
         </div>
         <div>
@@ -126,7 +161,7 @@ const EquipmentManualSection = ({
             className="bg-[var(--mt-ink)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--mt-accent)] disabled:opacity-50"
           >
             {isUploading
-              ? "Załączam…"
+              ? uploadLabel || "Załączam…"
               : manual
                 ? "Wymień plik"
                 : "Załącz instrukcję"}

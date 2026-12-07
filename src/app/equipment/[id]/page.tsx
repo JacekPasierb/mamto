@@ -62,6 +62,8 @@ export default async function EquipmentItemPage({params}: EquipmentPageProps) {
           brand: item.brand || "",
           model: item.model || "",
           serialNumber: item.serialNumber || "",
+          powerSource: item.powerSource || "unknown",
+          batteries: item.batteries || "",
           parts: item.parts || "",
           notes: item.notes || "",
           specs: (item.specs || []).map((spec) => ({

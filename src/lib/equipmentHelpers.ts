@@ -32,11 +32,31 @@ export type EnrichedEquipmentReminder = EquipmentReminderRecord & {
   isUrgent: boolean;
 };
 
+export const POWER_SOURCES = [
+  "battery",
+  "mains",
+  "external",
+  "none",
+  "unknown",
+] as const;
+
+export type PowerSource = (typeof POWER_SOURCES)[number];
+
+export const POWER_SOURCE_LABELS: Record<PowerSource, string> = {
+  battery: "Akumulator",
+  mains: "Sieć",
+  external: "Zasilacz zewnętrzny",
+  none: "Bez zasilania",
+  unknown: "Nieustalone",
+};
+
 export type EquipmentInput = {
   name: string;
   brand: string;
   model: string;
   serialNumber: string;
+  powerSource: PowerSource;
+  batteries: string;
   parts: string;
   notes: string;
   specs: EquipmentSpec[];
@@ -180,6 +200,8 @@ export type EquipmentPlateRead = {
   brand: string;
   model: string;
   serialNumber: string;
+  powerSource: PowerSource;
+  batteries: string;
   specs: EquipmentSpec[];
 };
 
@@ -187,8 +209,53 @@ const emptyPlate = (): EquipmentPlateRead => ({
   brand: "",
   model: "",
   serialNumber: "",
+  powerSource: "unknown",
+  batteries: "",
   specs: [],
 });
+
+export function parsePowerSource(value: unknown): PowerSource {
+  const text = cleanText(value, 80)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  if (text === "battery" || text === "akumulator") return "battery";
+  if (text === "mains" || text === "siec" || text === "sieciowy") return "mains";
+  if (text === "external" || text.includes("zasilacz")) return "external";
+  if (text === "none" || text === "bez zasilania") return "none";
+  return "unknown";
+}
+
+/** Nazwa systemu albo modelu, a nie samo napięcie czy „Li-ion”. */
+export function visibleBatteryPack(value: unknown): string {
+  const text = cleanText(value, 200);
+  if (!text) return "";
+
+  const letters = text.replace(/[^A-Za-zĄąĆćĘęŁłŃńÓóŚśŹźŻż]/g, "");
+  const name = letters.replace(/li-?ion|lion|dc|ac|max|volt|input|output/gi, "");
+
+  return name.length >= 2 ? text : "";
+}
+
+function samePlain(left: string, right: string) {
+  return left.replace(/\s+/g, "").toLowerCase() === right.replace(/\s+/g, "").toLowerCase();
+}
+
+function upsertSpec(specs: EquipmentSpec[], name: string, value: string) {
+  const next = value.trim();
+  if (!next) return specs;
+
+  const exists = specs.some(
+    (spec) =>
+      spec.name.toLowerCase() === name.toLowerCase() || samePlain(spec.value, next)
+  );
+
+  if (exists) return specs;
+  if (specs.length >= 40) return specs;
+
+  return [...specs, {name, value: next}];
+}
 
 /** Zostawia tylko pary, które model faktycznie odczytał. Półpuste pomija. */
 export function readVisibleSpecs(input: unknown): EquipmentSpec[] {
@@ -239,14 +306,36 @@ export function parsePlateReading(raw: unknown): EquipmentPlateRead {
     brand?: unknown;
     model?: unknown;
     serialNumber?: unknown;
+    powerSource?: unknown;
+    voltage?: unknown;
+    powerMarking?: unknown;
+    batteryPack?: unknown;
     specs?: unknown;
   };
+
+  const voltage = cleanText(record.voltage, 80);
+  const powerMarking = cleanText(record.powerMarking, 200);
+  const batteryPack = visibleBatteryPack(record.batteryPack);
+  let powerSource = parsePowerSource(record.powerSource);
+
+  if (powerSource === "unknown" && batteryPack) {
+    powerSource = "battery";
+  }
+
+  let specs = readVisibleSpecs(record.specs);
+  specs = upsertSpec(specs, "Napięcie", voltage);
+
+  if (powerMarking && !samePlain(powerMarking, voltage)) {
+    specs = upsertSpec(specs, "Oznaczenie zasilania", powerMarking);
+  }
 
   return {
     brand: cleanText(record.brand, 120),
     model: cleanText(record.model, 160),
     serialNumber: cleanText(record.serialNumber, 120),
-    specs: readVisibleSpecs(record.specs),
+    powerSource,
+    batteries: powerSource === "battery" ? batteryPack : "",
+    specs,
   };
 }
 
@@ -330,6 +419,8 @@ export function readEquipmentInput(body: {
   brand?: unknown;
   model?: unknown;
   serialNumber?: unknown;
+  powerSource?: unknown;
+  batteries?: unknown;
   parts?: unknown;
   notes?: unknown;
   specs?: unknown;
@@ -343,6 +434,8 @@ export function readEquipmentInput(body: {
   const specs = parseSpecs(body.specs);
   if (!specs.ok) return specs;
 
+  const powerSource = parsePowerSource(body.powerSource);
+
   return {
     ok: true,
     data: {
@@ -350,6 +443,9 @@ export function readEquipmentInput(body: {
       brand: cleanText(body.brand, 120),
       model: cleanText(body.model, 160),
       serialNumber: cleanText(body.serialNumber, 120),
+      powerSource,
+      batteries:
+        powerSource === "battery" ? cleanText(body.batteries, 400) : "",
       parts: cleanText(body.parts, 4000),
       notes: cleanText(body.notes, 4000),
       specs: specs.specs,
